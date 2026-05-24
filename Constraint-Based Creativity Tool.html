@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Constraint — Creative Challenge Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#F5F2EB;--surface:#EDEAE0;--surface2:#E4E0D3;
+    --ink:#1A1714;--ink2:#6B6560;--ink3:#9E9890;
+    --accent:#C84B2F;--border:rgba(26,23,20,0.12);
+    --card-bg:#1A1714;--card-text:#F5F2EB;
+    --chip-c-bg:rgba(255,255,255,0.13);--chip-c-text:#E8E2D6;
+    --chip-r-bg:#C84B2F;--chip-r-text:#fff;
+    --chip-t-bg:#2E5C40;--chip-t-text:#C8EED8;
+    --chip-time-bg:#2A3F6B;--chip-time-text:#C0D4F0;
+    --chip-twist-bg:#5C3A1E;--chip-twist-text:#F5D8B8;
+    --chip-fusion-bg:#3A2254;--chip-fusion-text:#D8C0F5;
+    --chip-sig-bg:#1A3A2A;--chip-sig-text:#A8E0C0;
+    --chip-note-bg:rgba(255,255,255,0.07);--chip-note-text:rgba(245,242,235,0.55);
+    --radius:4px;--radius-lg:8px;
+    --toggle-track:#D4D0C8;--toggle-thumb:#fff;
+  }
+  [data-theme="dark"] {
+    --bg:#111010;--surface:#1C1B1A;--surface2:#242322;
+    --ink:#F0EDE6;--ink2:#9E9890;--ink3:#5C5851;
+    --accent:#D45F42;--border:rgba(240,237,230,0.1);
+    --card-bg:#1C1B1A;--card-text:#E8E3DC;
+    --chip-c-bg:rgba(255,255,255,0.09);--chip-c-text:#C8C2BA;
+    --chip-r-bg:#7A2518;--chip-r-text:#FFCFC4;
+    --chip-t-bg:#163325;--chip-t-text:#9EE0BB;
+    --chip-time-bg:#111E38;--chip-time-text:#9EC4E8;
+    --chip-twist-bg:#3A2010;--chip-twist-text:#F5D0A0;
+    --chip-fusion-bg:#251438;--chip-fusion-text:#C8A8F0;
+    --chip-sig-bg:#0E2A1A;--chip-sig-text:#88D8A8;
+    --chip-note-bg:rgba(255,255,255,0.05);--chip-note-text:rgba(232,227,220,0.45);
+    --toggle-track:#C84B2F;--toggle-thumb:#F0EDE6;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  html{transition:background .3s;}
+  body{background:var(--bg);color:var(--ink);font-family:'DM Mono',monospace;min-height:100vh;display:flex;flex-direction:column;transition:background .3s,color .3s;}
+
+  .theme-toggle{position:fixed;top:1.25rem;right:1.5rem;z-index:100;display:flex;align-items:center;gap:8px;cursor:pointer;border:1px solid var(--border);background:var(--surface);padding:6px 10px;border-radius:20px;transition:background .2s;}
+  .theme-toggle:hover{background:var(--surface2);}
+  .toggle-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);}
+  .toggle-track{width:32px;height:18px;border-radius:9px;background:var(--toggle-track);position:relative;transition:background .25s;}
+  .toggle-thumb{width:12px;height:12px;border-radius:50%;background:var(--toggle-thumb);position:absolute;top:3px;left:3px;transition:transform .25s cubic-bezier(.34,1.56,.64,1),background .25s;}
+  [data-theme="dark"] .toggle-thumb{transform:translateX(14px);}
+
+  header{padding:3rem 2rem 2rem;max-width:720px;margin:0 auto;width:100%;}
+  .site-label{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink3);font-weight:400;margin-bottom:1.5rem;display:flex;align-items:center;gap:10px;}
+  .site-label::after{content:'';flex:1;height:1px;background:var(--border);}
+  h1{font-family:'DM Serif Display',Georgia,serif;font-size:clamp(2.4rem,6vw,3.8rem);font-weight:400;line-height:1.1;letter-spacing:-.02em;margin-bottom:.75rem;color:var(--ink);}
+  h1 em{font-style:italic;color:var(--accent);}
+  .subtitle{font-size:13px;color:var(--ink2);line-height:1.7;max-width:460px;font-weight:300;}
+
+  main{flex:1;max-width:720px;margin:0 auto;padding:0 2rem 4rem;width:100%;}
+
+  .mode-tabs{display:flex;gap:1px;margin-bottom:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;}
+  .mode-tab{flex:1;padding:.8rem 1rem;background:var(--surface);font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);cursor:pointer;border:none;transition:background .15s,color .15s;text-align:center;}
+  .mode-tab:hover{background:var(--surface2);color:var(--ink2);}
+  .mode-tab.active{background:var(--ink);color:var(--bg);}
+  .mode-panel{display:none;}
+  .mode-panel.active{display:block;}
+
+  .controls-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:1px;}
+  .modifiers-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;}
+  .control-cell{background:var(--surface);padding:1rem 1.25rem;display:flex;flex-direction:column;gap:6px;transition:background .15s;}
+  .control-cell:hover{background:var(--surface2);}
+  .control-cell label{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink3);font-weight:500;}
+  .control-cell select{background:transparent;border:none;outline:none;font-family:'Cormorant Garamond',Georgia,serif;font-size:16px;font-weight:400;font-style:italic;color:var(--ink);cursor:pointer;width:100%;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236B6560' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 0 center;padding-right:16px;}
+  .control-cell select option{font-family:'Cormorant Garamond',Georgia,serif;font-size:15px;font-style:italic;background:var(--surface);color:var(--ink);}
+
+  /* Signature grid */
+  .sig-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+  .sig-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.25rem;cursor:pointer;transition:background .15s,border-color .15s;}
+  .sig-card:hover{background:var(--surface2);border-color:var(--accent);}
+  .sig-card.selected{border-color:var(--accent);background:var(--surface2);}
+  .sig-name{font-family:'DM Serif Display',serif;font-size:14px;font-style:italic;color:var(--ink);margin-bottom:4px;line-height:1.3;}
+  .sig-desc{font-size:10px;color:var(--ink3);line-height:1.5;}
+  .sig-badge{display:inline-block;font-size:8px;letter-spacing:.12em;text-transform:uppercase;padding:2px 7px;border-radius:3px;margin-bottom:6px;background:var(--chip-sig-bg);color:var(--chip-sig-text);}
+
+  .generate-btn{width:100%;margin-top:12px;padding:1.1rem 2rem;background:var(--ink);color:var(--bg);border:none;border-radius:var(--radius-lg);font-family:'DM Mono',monospace;font-size:13px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:background .2s,transform .1s;display:flex;align-items:center;justify-content:center;gap:12px;}
+  .generate-btn:hover{background:var(--accent);}
+  .generate-btn:active{transform:scale(.99);}
+  .btn-arrow{font-size:18px;line-height:1;transition:transform .2s;}
+  .generate-btn:hover .btn-arrow{transform:rotate(15deg);}
+
+  .output-section{display:none;animation:reveal .4s cubic-bezier(.16,1,.3,1);}
+  @keyframes reveal{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+  .output-divider{display:flex;align-items:center;gap:1rem;margin:2.5rem 0 2rem;}
+  .output-divider span{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink3);white-space:nowrap;font-weight:400;}
+  .output-divider::before,.output-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+  .challenge-card{background:var(--card-bg);color:var(--card-text);border-radius:var(--radius-lg);padding:2.5rem;position:relative;overflow:hidden;transition:background .3s;}
+  .challenge-card.signature-card{border:1px solid rgba(168,224,192,0.2);}
+  .challenge-card::before{content:'"';font-family:'DM Serif Display',serif;font-size:12rem;color:rgba(255,255,255,0.04);position:absolute;top:-2rem;right:1.5rem;line-height:1;pointer-events:none;}
+
+  .card-eyebrow{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,0.3);margin-bottom:1.25rem;font-weight:400;}
+  .task-headline{font-family:'DM Serif Display',Georgia,serif;font-size:clamp(1.3rem,3.5vw,1.75rem);font-weight:400;line-height:1.35;margin-bottom:1.5rem;letter-spacing:-.01em;color:var(--card-text);}
+
+  /* Layered chip structure */
+  .chip-group{margin-bottom:1.25rem;}
+  .chip-group-label{font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,0.2);margin-bottom:6px;font-weight:500;}
+  .chip-row{display:flex;flex-wrap:wrap;gap:6px;}
+  .chip{display:inline-flex;align-items:baseline;gap:7px;font-size:12px;padding:6px 12px;border-radius:var(--radius);font-weight:400;line-height:1.5;max-width:100%;}
+  .chip-label{font-size:8px;letter-spacing:.16em;text-transform:uppercase;font-weight:500;opacity:.6;flex-shrink:0;}
+  .chip-constraint{background:var(--chip-c-bg);color:var(--chip-c-text);}
+  .chip-restriction{background:var(--chip-r-bg);color:var(--chip-r-text);}
+  .chip-tone{background:var(--chip-t-bg);color:var(--chip-t-text);}
+  .chip-time{background:var(--chip-time-bg);color:var(--chip-time-text);}
+  .chip-twist{background:var(--chip-twist-bg);color:var(--chip-twist-text);}
+  .chip-fusion{background:var(--chip-fusion-bg);color:var(--chip-fusion-text);}
+  .chip-signature{background:var(--chip-sig-bg);color:var(--chip-sig-text);}
+  .chip-note{background:var(--chip-note-bg);color:var(--chip-note-text);font-style:italic;font-size:11px;}
+  /* FIX #8: primary chips (constraints) get heavier visual weight */
+  .chip-primary{font-size:13px;padding:8px 14px;letter-spacing:.01em;}
+
+  /* Soft rules section */
+  .soft-rules{margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid rgba(255,255,255,0.08);}
+  .soft-rules-label{font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,0.2);margin-bottom:8px;font-weight:500;}
+  .soft-rule-item{font-size:11px;color:rgba(255,255,255,0.38);line-height:1.6;padding-left:12px;position:relative;font-style:italic;}
+  .soft-rule-item::before{content:'—';position:absolute;left:0;opacity:.5;}
+
+  .card-footer{display:flex;gap:8px;border-top:1px solid rgba(255,255,255,0.1);padding-top:1.5rem;margin-top:1.5rem;flex-wrap:wrap;align-items:center;}
+  .card-btn{font-family:'DM Mono',monospace;font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;padding:8px 16px;border-radius:var(--radius);cursor:pointer;transition:all .15s;border:1px solid rgba(255,255,255,0.2);background:transparent;color:var(--card-text);}
+  .card-btn:hover{background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.35);}
+  .card-btn:active{transform:scale(.98);}
+  .card-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .card-btn.primary:hover{background:#B03F25;border-color:#B03F25;}
+
+  .toast{font-size:11px;color:#fff;background:#2E5C40;padding:6px 12px;border-radius:var(--radius);opacity:0;transition:opacity .3s;margin-left:auto;white-space:nowrap;}
+  .toast.show{opacity:1;}
+
+  .saved-section{margin-top:3rem;display:none;}
+  .saved-header{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink3);margin-bottom:1rem;font-weight:400;display:flex;align-items:center;gap:10px;}
+  .saved-header::after{content:'';flex:1;height:1px;background:var(--border);}
+  .saved-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.25rem;margin-bottom:8px;transition:background .15s;}
+  .saved-item:hover{background:var(--surface2);}
+  .saved-item-task{font-family:'DM Serif Display',serif;font-size:15px;color:var(--ink);margin-bottom:4px;font-weight:400;line-height:1.4;}
+  .saved-item-meta{font-size:11px;color:var(--ink3);font-weight:300;}
+
+  @media(max-width:520px){
+    header,main{padding-left:1.25rem;padding-right:1.25rem;}
+    .controls-grid,.modifiers-grid,.sig-grid{grid-template-columns:1fr;}
+    .challenge-card{padding:1.75rem;}
+    .card-footer{flex-direction:column;align-items:flex-start;}
+    .toast{margin-left:0;}
+  }
+</style>
+</head>
+<body>
+
+<button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark mode">
+  <span class="toggle-label" id="toggle-label">Light</span>
+  <div class="toggle-track"><div class="toggle-thumb"></div></div>
+</button>
+
+<header>
+  <div class="site-label">Creative Challenge Generator</div>
+  <h1>Break your<br><em>constraints.</em></h1>
+  <p class="subtitle">Structured prompts that make creativity harder — and more interesting. Every challenge is achievable, intentional, and worth doing.</p>
+</header>
+
+<main>
+  <div class="mode-tabs">
+    <button class="mode-tab active" onclick="switchMode('random')">Random Challenge</button>
+    <button class="mode-tab" onclick="switchMode('signature')">Signature Challenges</button>
+  </div>
+
+  <div class="mode-panel active" id="panel-random">
+    <div class="controls-grid">
+      <div class="control-cell">
+        <label>Category</label>
+        <select id="category" onchange="updateTones()">
+          <option value="writing">Writing</option>
+          <option value="coding">Coding</option>
+          <option value="design">Design</option>
+          <option value="speaking">Speaking</option>
+          <option value="music">Music</option>
+          <option value="photography">Photography</option>
+          <option value="general">General Creativity</option>
+        </select>
+      </div>
+      <div class="control-cell">
+        <label>Difficulty</label>
+        <select id="difficulty">
+          <option value="warmup">Warm-up — gentle start</option>
+          <option value="easy">Easy — 1 constraint</option>
+          <option value="medium" selected>Medium — 1 + 1 restriction</option>
+          <option value="hard">Hard — 2 constraints + 1 restriction</option>
+          <option value="brutal">Brutal — 2 constraints + 2 restrictions</option>
+          <option value="impossible">Impossible — qualitative escalation</option>
+        </select>
+      </div>
+    </div>
+    <div class="modifiers-grid">
+      <div class="control-cell">
+        <label>Tone (optional)</label>
+        <select id="tone"></select>
+      </div>
+      <div class="control-cell">
+        <label>Time limit (optional)</label>
+        <select id="timelimit">
+          <option value="">— none —</option>
+          <option value="5 min">5 min — sprint</option>
+          <option value="10 min">10 min</option>
+          <option value="15 min">15 min</option>
+          <option value="20 min">20 min</option>
+          <option value="30 min">30 min</option>
+          <option value="45 min">45 min</option>
+          <option value="1 hour">1 hour</option>
+          <option value="2 hours">2 hours — deep work</option>
+        </select>
+      </div>
+    </div>
+    <button class="generate-btn" onclick="generate()">Generate challenge <span class="btn-arrow">✦</span></button>
+  </div>
+
+  <div class="mode-panel" id="panel-signature">
+    <div class="sig-grid" id="sig-grid"></div>
+    <button class="generate-btn" onclick="generateSignature()">Play this challenge <span class="btn-arrow">✦</span></button>
+  </div>
+
+  <div class="output-section" id="output">
+    <div class="output-divider"><span>Your challenge</span></div>
+    <div class="challenge-card" id="challenge-card">
+      <div class="card-eyebrow" id="card-eyebrow">Task</div>
+      <div class="task-headline" id="task-text"></div>
+      <div id="chip-layers"></div>
+      <div class="soft-rules" id="soft-rules-section" style="display:none">
+        <div class="soft-rules-label">Execution notes</div>
+        <div id="soft-rules-list"></div>
+      </div>
+      <div class="card-footer">
+        <button class="card-btn" onclick="regenerate()">Regenerate</button>
+        <button class="card-btn primary" onclick="saveChallenge()">Save</button>
+        <button class="card-btn" onclick="copyChallenge()">Copy</button>
+        <span class="toast" id="toast"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="saved-section" id="saved-section">
+    <div class="saved-header">Saved challenges</div>
+    <div id="saved-items"></div>
+  </div>
+</main>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// ENGINE: CONSTRAINTS
+// ═══════════════════════════════════════════════════════════════════
+const CONSTRAINTS = {
+  writing: [
+    { id:"dialogue_only",     type:"format",    weight:2, text:"Only through dialogue",                          incompatibleConstraints:["no_dialogue","list_format"], exclusiveWithTypes:["format"], incompatibleRestrictions:["no_dialogue_r"], preferredRestrictions:["no_names","two_speakers"], discouragedRestrictions:[] },
+    { id:"questions_only",    type:"format",    weight:2, text:"Only through questions",                         incompatibleConstraints:["no_questions"], exclusiveWithTypes:["format"], incompatibleRestrictions:[], preferredRestrictions:["no_explanation"], discouragedRestrictions:[] },
+    { id:"list_format",       type:"format",    weight:2, text:"Written as a list of observations",              incompatibleConstraints:["dialogue_only"], exclusiveWithTypes:["format"], incompatibleRestrictions:[], preferredRestrictions:["no_emotion_words"], discouragedRestrictions:[] },
+    { id:"instructions",      type:"format",    weight:2, text:"Written as instructions to someone",             incompatibleConstraints:["dialogue_only"], exclusiveWithTypes:["format"], incompatibleRestrictions:[], preferredRestrictions:["no_pronouns"], discouragedRestrictions:[] },
+    { id:"transcript",        type:"format",    weight:2, text:"Written as a transcript",                        incompatibleConstraints:[], exclusiveWithTypes:["format"], incompatibleRestrictions:[], preferredRestrictions:["no_names"], discouragedRestrictions:[] },
+    { id:"reverse",           type:"structure", weight:3, text:"Told in reverse order",                          incompatibleConstraints:["circular"], exclusiveWithTypes:["structure"], incompatibleRestrictions:[], preferredRestrictions:["no_timestamps"], discouragedRestrictions:["exact_count"] },
+    { id:"fragmented",        type:"structure", weight:2, text:"Told in fragments with gaps",                    incompatibleConstraints:[], exclusiveWithTypes:["structure"], incompatibleRestrictions:["exact_count"], preferredRestrictions:["no_explanation"], discouragedRestrictions:[] },
+    { id:"circular",          type:"structure", weight:3, text:"Structure mirrors itself — last line echoes first",incompatibleConstraints:["reverse"], exclusiveWithTypes:["structure"], incompatibleRestrictions:[], preferredRestrictions:["no_notice"], discouragedRestrictions:[] },
+    { id:"multi_perspective", type:"structure", weight:3, text:"Multiple perspectives contradict each other",    incompatibleConstraints:["single_pov"], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:["no_names"], discouragedRestrictions:[] },
+    { id:"unreliable",        type:"cognitive", weight:3, text:"From an unreliable narrator",                    incompatibleConstraints:["objective_pov"], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:["no_explanation","misleading_detail"], discouragedRestrictions:[] },
+    { id:"object_pov",        type:"perspective",weight:3,text:"From an object's perspective",                   incompatibleConstraints:["dialogue_only"], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:["no_emotion_words"], discouragedRestrictions:[] },
+    { id:"observer",          type:"perspective",weight:2,text:"From a silent, peripheral observer",             incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:["no_dialogue_r"], discouragedRestrictions:[] },
+    { id:"subtext",           type:"cognitive", weight:3, text:"Meaning only through subtext — nothing stated directly", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:["immediate_clarity"], preferredRestrictions:["no_explanation","hidden_clue"], discouragedRestrictions:[] },
+    { id:"hidden_conflict",   type:"cognitive", weight:3, text:"The conflict is never acknowledged by anyone",   incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:["no_conflict_words","no_explanation"], discouragedRestrictions:[] },
+    { id:"reader_infers",     type:"cognitive", weight:3, text:"Reader must infer the key event — it never appears", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:["immediate_clarity"], preferredRestrictions:["no_explanation"], discouragedRestrictions:[] },
+    { id:"dual_meaning",      type:"cognitive", weight:3, text:"Everything must support two simultaneous interpretations", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:["misleading_detail"], discouragedRestrictions:[] },
+    { id:"contradiction_req", type:"cognitive", weight:2, text:"Details must contradict each other — both true", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:["no_explanation"], discouragedRestrictions:[] },
+    { id:"tone_contradiction",type:"cognitive", weight:2, text:"Tone must contradict the events being described", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"no_adjectives",     type:"language",  weight:2, text:"No descriptive adjectives allowed",              incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:["no_emotion_words"], discouragedRestrictions:[] },
+    { id:"repetition",        type:"language",  weight:2, text:"One phrase must repeat and change meaning",      incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:["repeated_line"], discouragedRestrictions:[] },
+    { id:"time_distorted",    type:"cognitive", weight:2, text:"Time feels stretched, compressed, or unstable",  incompatibleConstraints:["reverse"], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"perspective_shift", type:"structure", weight:2, text:"Perspective shifts exactly once, mid-piece",     incompatibleConstraints:["single_pov"], exclusiveWithTypes:["structure"], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"no_dialogue",       type:"format",    weight:1, text:"No dialogue at all",                             incompatibleConstraints:["dialogue_only","questions_only","transcript"], exclusiveWithTypes:["format"], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"second_person",     type:"perspective",weight:2,text:"Written in second person — you are the character", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+  ],
+  coding: [
+    { id:"no_loops",      type:"structure",weight:3,text:"No loops of any kind — recursion only",          incompatibleConstraints:["no_recursion"], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:["max_lines_30"], discouragedRestrictions:[] },
+    { id:"no_conditionals",type:"structure",weight:3,text:"No conditional statements (if/else/switch)",    incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"no_recursion",  type:"structure",weight:2,text:"No recursion — iterative only",                 incompatibleConstraints:["no_loops"], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"event_driven",  type:"interaction",weight:2,text:"Must be entirely event-driven — no polling",   incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"state_only",    type:"structure",weight:3,text:"Logic only through state changes — no direct calls", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"realtime",      type:"interaction",weight:2,text:"Must react in real-time — no submit button",   incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"graceful_fail", type:"interaction",weight:2,text:"Must fail gracefully — never break or throw",  incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:["no_error_messages"], discouragedRestrictions:[] },
+    { id:"adaptive",      type:"cognitive", weight:3,text:"Must adapt based on previous user behavior",    incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"hidden_logic",  type:"cognitive", weight:3,text:"Logic works without being obvious to the user", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:["no_visual_feedback"], discouragedRestrictions:[] },
+    { id:"speed_illusion",type:"interaction",weight:2,text:"Must feel instant even when it isn't",         incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"self_explaining",type:"language", weight:2,text:"Code must explain itself through naming and structure — no comments", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:["comments_required"], preferredRestrictions:["no_comments"], discouragedRestrictions:[] },
+    { id:"minimize_steps",type:"cognitive", weight:2,text:"Reduce the number of steps user must take by at least half", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"no_vars_reuse", type:"language",  weight:2,text:"No variable may be reassigned — immutable only", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"css_only",      type:"structure", weight:3,text:"CSS and HTML only — no JavaScript",             incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:["no_js"], discouragedRestrictions:[] },
+    { id:"infer_intent",  type:"cognitive", weight:3,text:"Must infer what user intends — not just what they input", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+  ],
+  design: [
+    { id:"no_text",          type:"language",  weight:3,text:"No text anywhere — zero words",                incompatibleConstraints:["type_only"], exclusiveWithTypes:["language"], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"type_only",        type:"language",  weight:3,text:"Typography only — no shapes, images, or icons", incompatibleConstraints:["no_text"], exclusiveWithTypes:["language"], incompatibleRestrictions:[], preferredRestrictions:["one_typeface"], discouragedRestrictions:[] },
+    { id:"one_color",        type:"structure", weight:2,text:"One hue only — any shade or tint, but one hue", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:["no_photos"], discouragedRestrictions:[] },
+    { id:"no_color",         type:"structure", weight:2,text:"Black and white only — no color at all",        incompatibleConstraints:["one_color"], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"minimal_elements", type:"structure", weight:2,text:"Maximum 3 visual elements total",               incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"no_instructions",  type:"interaction",weight:3,text:"Must guide user with zero instructions or labels", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:["no_text_r"], discouragedRestrictions:[] },
+    { id:"context_shifts",   type:"cognitive", weight:3,text:"Design must change meaning based on how/where it's used", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"reveal_over_time", type:"interaction",weight:3,text:"Features and meaning reveal themselves progressively with use", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"geometry_only",    type:"structure", weight:2,text:"Pure geometry — no recognizable objects or metaphors", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"single_typeface",  type:"language",  weight:1,text:"One typeface — any weight or size",             incompatibleConstraints:["no_text"], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"layout_as_meaning",type:"cognitive", weight:3,text:"Layout itself must carry the primary meaning",  incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"no_symmetry",      type:"structure", weight:2,text:"No symmetry anywhere — asymmetry only",         incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"anticipate_user",  type:"interaction",weight:3,text:"Design must anticipate user behavior before it occurs", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+  ],
+  speaking: [
+    { id:"no_fillers",       type:"language",  weight:2,text:"No filler words — um, uh, like, so, basically, right", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:["recorded"], discouragedRestrictions:[] },
+    { id:"questions_speak",  type:"format",    weight:2,text:"Every sentence must be a question",             incompatibleConstraints:["statements_only"], exclusiveWithTypes:["format"], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"indirect_arg",     type:"cognitive", weight:3,text:"Make your point without ever directly stating it", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:["state_conclusion"], preferredRestrictions:["no_direct_claims"], discouragedRestrictions:[] },
+    { id:"steel_man",        type:"cognitive", weight:3,text:"Argue for something you genuinely disagree with — make it as strong as possible", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:["no_reveal"], discouragedRestrictions:[] },
+    { id:"no_jargon",        type:"language",  weight:1,text:"No jargon, no technical terms, no assumed knowledge", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"slow_deliberate",  type:"interaction",weight:2,text:"Speak slower than feels comfortable — every pause is intentional", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"structure_shift",  type:"structure", weight:3,text:"Perspective shifts exactly once, unexpectedly, without announcement", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"analogy_only",     type:"language",  weight:2,text:"Explain using only analogies — no direct description", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"no_conclusion",    type:"cognitive", weight:3,text:"Never state your conclusion — listener must infer it", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:["state_conclusion"], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"emotional_only",   type:"language",  weight:2,text:"Only emotional appeals — no data, no logic, no facts", incompatibleConstraints:["no_emotion"], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"rising_intensity", type:"structure", weight:2,text:"Must build in intensity — each section more intense than the last", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"no_i",             type:"language",  weight:1,text:"Cannot use the word 'I' at any point",         incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+  ],
+  music: [
+    { id:"three_notes",      type:"structure", weight:3,text:"Maximum 3 distinct pitches — chosen before you begin", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:["no_tempo_change"], discouragedRestrictions:[] },
+    { id:"found_sounds",     type:"structure", weight:3,text:"Environmental sounds only — no instruments",    incompatibleConstraints:["instruments_only"], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:["one_take"], discouragedRestrictions:[] },
+    { id:"no_resolution",    type:"cognitive", weight:3,text:"Must never resolve harmonically",               incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"single_element",   type:"structure", weight:2,text:"Create all variation using only one musical element (rhythm, dynamics, or timbre)", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"one_source",       type:"structure", weight:3,text:"One sound source only — chopped, reversed, layered", incompatibleConstraints:["found_sounds"], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"silence_composed", type:"cognitive", weight:3,text:"Every rest must be notated and intentional — silence is as composed as sound", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"no_tempo_change",  type:"structure", weight:1,text:"Tempo cannot change at any point",              incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"constant_tension", type:"cognitive", weight:3,text:"Create and maintain tension without changing tempo or volume", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:["dynamic_range"], preferredRestrictions:["no_resolution_r"], discouragedRestrictions:[] },
+    { id:"loop_any_point",   type:"structure", weight:3,text:"Must work if the listener starts from any point in the piece", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"random_pitches",   type:"cognitive", weight:2,text:"Pitches chosen by chance — dice, shuffle, or random — before composing", incompatibleConstraints:["three_notes"], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+  ],
+  photography: [
+    { id:"no_people",        type:"structure", weight:2,text:"No people, no shadows of people",              incompatibleConstraints:["portrait_focus"], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:["single_shot"], discouragedRestrictions:[] },
+    { id:"natural_light",    type:"structure", weight:1,text:"Natural light only — no flash, no artificial light", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"no_cropping",      type:"structure", weight:1,text:"Single shot — no cropping, no compositing",    incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"portrait_focus",   type:"structure", weight:2,text:"Portrait only — face may not appear",          incompatibleConstraints:["no_people"], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"extreme_lens",     type:"structure", weight:2,text:"Extreme macro or extreme wide only — no middle",incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"implied_event",    type:"cognitive", weight:3,text:"Subject must suggest an unseen, off-frame event", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"no_staging",       type:"interaction",weight:2,text:"Found scenes only — nothing arranged or moved", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"one_rule_series",  type:"structure", weight:2,text:"All images must obey one geometric rule",       incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"out_of_place",     type:"cognitive", weight:2,text:"One element must feel distinctly out of place", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"hidden_subject",   type:"cognitive", weight:3,text:"The primary subject is never in the frame — only implied", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"no_postprocessing",type:"structure", weight:1,text:"No post-processing beyond exposure and contrast", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+  ],
+  general: [
+    { id:"no_digital",       type:"structure", weight:1,text:"No digital tools of any kind",                  incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"found_materials",  type:"structure", weight:2,text:"Only materials you were going to discard",       incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"one_sitting",      type:"interaction",weight:1,text:"Must be completed in one sitting — no pausing", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"no_explanation",   type:"language",  weight:2,text:"Cannot explain what it is — must be self-evident", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"unrelated_method", type:"cognitive", weight:3,text:"Borrow a method from a completely unrelated field", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"rules_first",      type:"structure", weight:2,text:"Define 5 rules before beginning — then break exactly one", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"forced_choice",    type:"cognitive", weight:3,text:"Force a genuinely difficult choice — no easy out", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"no_words",         type:"language",  weight:2,text:"No words of any kind — visual or physical only", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"flaw_as_feature",  type:"cognitive", weight:2,text:"A flaw or limitation must become the most important part", incompatibleConstraints:[], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+    { id:"problem_removed",  type:"cognitive", weight:3,text:"Remove the problem entirely rather than solving it", incompatibleConstraints:["direct_solution"], exclusiveWithTypes:[], incompatibleRestrictions:[], preferredRestrictions:[], discouragedRestrictions:[] },
+  ]
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// ENGINE: RESTRICTIONS
+// ═══════════════════════════════════════════════════════════════════
+const RESTRICTIONS = {
+  writing: [
+    { id:"no_names",        type:"prohibition",text:"No character names",             incompatibleConstraints:[] },
+    { id:"no_explanation",  type:"prohibition",text:"No direct explanation of any kind",incompatibleConstraints:[] },
+    { id:"no_emotion_words",type:"prohibition",text:"No words describing emotion",    incompatibleConstraints:[] },
+    { id:"no_conflict_words",type:"prohibition",text:"No words that describe conflict or tension", incompatibleConstraints:[] },
+    { id:"no_pronouns",     type:"prohibition",text:"No first-person pronouns",       incompatibleConstraints:[] },
+    { id:"no_dialogue_r",   type:"prohibition",text:"No dialogue",                   incompatibleConstraints:["dialogue_only","questions_only","transcript"] },
+    { id:"no_timestamps",   type:"prohibition",text:"No dates or timestamps",         incompatibleConstraints:[] },
+    { id:"no_transitions",  type:"prohibition",text:"No explicit transitions (later, then, next)", incompatibleConstraints:[] },
+    { id:"no_notice",       type:"prohibition",text:"No character may acknowledge any pattern or repetition", incompatibleConstraints:[] },
+    { id:"repeated_line",   type:"precision",  text:"Must include one line that repeats, shifting meaning",  incompatibleConstraints:[] },
+    { id:"misleading_detail",type:"precision", text:"Must include one detail that initially misleads",       incompatibleConstraints:[] },
+    { id:"hidden_clue",     type:"precision",  text:"Must contain a hidden clue readable only on second pass",incompatibleConstraints:[] },
+    { id:"two_speakers",    type:"precision",  text:"Exactly two speakers — no more",  incompatibleConstraints:["observer"] },
+    { id:"max_150",         type:"length",     text:"Max 150 words",                  incompatibleConstraints:[] },
+    { id:"max_200",         type:"length",     text:"Max 200 words",                  incompatibleConstraints:[] },
+    { id:"max_7_sentences", type:"length",     text:"Max 7 sentences total",          incompatibleConstraints:[] },
+    { id:"max_10_steps",    type:"length",     text:"Max 10 steps",                   incompatibleConstraints:[] },
+    { id:"unresolved",      type:"pressure",   text:"Must feel complete but unresolved",incompatibleConstraints:[] },
+    { id:"second_read",     type:"pressure",   text:"Full meaning only accessible on second reading",       incompatibleConstraints:[] },
+    { id:"implied_only",    type:"interaction",text:"Must rely entirely on implication — nothing stated",    incompatibleConstraints:[] },
+    { id:"feels_partial",   type:"pressure",   text:"Must feel like it stops too early",incompatibleConstraints:[] },
+    { id:"tone_shift",      type:"precision",  text:"Must include exactly one shift in tone",incompatibleConstraints:[] },
+    { id:"unseen_presence", type:"precision",  text:"Must include a presence never seen or named",          incompatibleConstraints:[] },
+    { id:"one_contradiction",type:"precision", text:"Must include exactly one contradiction",incompatibleConstraints:[] },
+  ],
+  coding: [
+    { id:"no_comments",      type:"prohibition",text:"No comments allowed",           incompatibleConstraints:[] },
+    { id:"no_error_messages",type:"prohibition",text:"No error messages — errors handled silently", incompatibleConstraints:[] },
+    { id:"no_visual_feedback",type:"prohibition",text:"No visual feedback during processing",incompatibleConstraints:[] },
+    { id:"no_js",            type:"prohibition",text:"No JavaScript at all",          incompatibleConstraints:[] },
+    { id:"no_libraries",     type:"prohibition",text:"No external libraries",         incompatibleConstraints:[] },
+    { id:"no_storage",       type:"prohibition",text:"No persistent storage",         incompatibleConstraints:[] },
+    { id:"max_lines_30",     type:"length",     text:"Max 30 lines total",            incompatibleConstraints:[] },
+    { id:"max_lines_50",     type:"length",     text:"Max 50 lines total",            incompatibleConstraints:[] },
+    { id:"feel_instant",     type:"pressure",   text:"Must feel instant to the user", incompatibleConstraints:[] },
+    { id:"first_try",        type:"pressure",   text:"Must work correctly on first use with no guidance", incompatibleConstraints:[] },
+    { id:"no_exact_input",   type:"precision",  text:"Must not rely on exact user input",incompatibleConstraints:[] },
+    { id:"no_duplication",   type:"precision",  text:"No duplicated logic anywhere",  incompatibleConstraints:[] },
+    { id:"handles_edges",    type:"precision",  text:"Edge cases handled invisibly",  incompatibleConstraints:[] },
+    { id:"no_interruption",  type:"interaction",text:"Must not interrupt user flow",  incompatibleConstraints:[] },
+    { id:"comments_required",type:"precision",  text:"Every function must have a single explanatory comment", incompatibleConstraints:["self_explaining"] },
+  ],
+  design: [
+    { id:"no_photos",       type:"prohibition",text:"No photography",                incompatibleConstraints:[] },
+    { id:"no_icons",        type:"prohibition",text:"No icons of any kind",           incompatibleConstraints:[] },
+    { id:"no_text_r",       type:"prohibition",text:"No text anywhere",               incompatibleConstraints:["type_only"] },
+    { id:"no_gradients",    type:"prohibition",text:"No gradients",                   incompatibleConstraints:[] },
+    { id:"no_borders",      type:"prohibition",text:"No borders or dividing lines",   incompatibleConstraints:[] },
+    { id:"one_typeface",    type:"precision",  text:"One typeface only",              incompatibleConstraints:[] },
+    { id:"max_3_colors",    type:"precision",  text:"Max 3 colors total",             incompatibleConstraints:[] },
+    { id:"must_scan_3s",    type:"pressure",   text:"Key information readable in under 3 seconds",          incompatibleConstraints:[] },
+    { id:"must_feel_premium",type:"pressure",  text:"Must feel expensive — even with few elements",         incompatibleConstraints:[] },
+    { id:"no_tooltips",     type:"prohibition",text:"No tooltips or help text",       incompatibleConstraints:[] },
+    { id:"accessible",      type:"precision",  text:"Must be fully keyboard accessible",incompatibleConstraints:[] },
+    { id:"greyscale_works", type:"precision",  text:"Must work in complete greyscale", incompatibleConstraints:[] },
+    { id:"legend_free",     type:"prohibition",text:"Readable without a legend",      incompatibleConstraints:[] },
+  ],
+  speaking: [
+    { id:"max_90s",         type:"length",     text:"Max 90 seconds",                incompatibleConstraints:[] },
+    { id:"max_2min",        type:"length",     text:"Max 2 minutes",                 incompatibleConstraints:[] },
+    { id:"max_3min",        type:"length",     text:"Max 3 minutes",                 incompatibleConstraints:[] },
+    { id:"no_notes",        type:"prohibition",text:"No notes allowed",              incompatibleConstraints:[] },
+    { id:"recorded",        type:"pressure",   text:"Must be recorded and reviewed", incompatibleConstraints:[] },
+    { id:"no_direct_claims",type:"prohibition",text:"No direct claims — only examples and implications",    incompatibleConstraints:[] },
+    { id:"no_reveal",       type:"prohibition",text:"Cannot reveal your real position", incompatibleConstraints:[] },
+    { id:"state_conclusion",type:"precision",  text:"Conclusion must be completely obvious by the end",     incompatibleConstraints:["indirect_arg","no_conclusion"] },
+    { id:"one_point",       type:"precision",  text:"Must make exactly one strong point — nothing else",    incompatibleConstraints:[] },
+    { id:"no_apology",      type:"prohibition",text:"No apologies or hedging",       incompatibleConstraints:[] },
+    { id:"no_tech_terms",   type:"prohibition",text:"No technical terms or jargon",  incompatibleConstraints:[] },
+    { id:"ten_questions",   type:"precision",  text:"Exactly 10 questions — no more, no fewer",             incompatibleConstraints:[] },
+  ],
+  music: [
+    { id:"no_tempo_change_r",type:"prohibition",text:"Tempo cannot change",          incompatibleConstraints:[] },
+    { id:"no_resolution_r", type:"prohibition",text:"No harmonic resolution",        incompatibleConstraints:[] },
+    { id:"one_take",        type:"pressure",   text:"Single take — no editing",      incompatibleConstraints:[] },
+    { id:"max_5_sources",   type:"precision",  text:"Max 5 distinct sound sources",  incompatibleConstraints:[] },
+    { id:"must_loop",       type:"precision",  text:"Must loop seamlessly",          incompatibleConstraints:[] },
+    { id:"under_60s",       type:"length",     text:"Under 60 seconds",              incompatibleConstraints:[] },
+    { id:"under_90s",       type:"length",     text:"Under 90 seconds",              incompatibleConstraints:[] },
+    { id:"exact_16bars",    type:"precision",  text:"Exactly 16 bars",               incompatibleConstraints:["fragmented"] },
+    { id:"humable",         type:"pressure",   text:"Must be humable after one listen",incompatibleConstraints:[] },
+    { id:"dynamic_range",   type:"precision",  text:"Must use full dynamic range",   incompatibleConstraints:["constant_tension"] },
+    { id:"no_percussion",   type:"prohibition",text:"No percussion of any kind",     incompatibleConstraints:[] },
+  ],
+  photography: [
+    { id:"single_shot",     type:"precision",  text:"Single shot — no cropping, no compositing",incompatibleConstraints:[] },
+    { id:"no_staging_r",    type:"prohibition",text:"No staging — found scenes only",incompatibleConstraints:[] },
+    { id:"natural_light_r", type:"prohibition",text:"Natural light only",            incompatibleConstraints:[] },
+    { id:"no_postprocess_r",type:"prohibition",text:"No post-processing beyond exposure", incompatibleConstraints:[] },
+    { id:"exactly_5",       type:"precision",  text:"Exactly 5 images",              incompatibleConstraints:[] },
+    { id:"one_session",     type:"pressure",   text:"All images taken in one session",incompatibleConstraints:[] },
+    { id:"within_100m",     type:"precision",  text:"Must be taken within 100 metres of where you are now", incompatibleConstraints:[] },
+    { id:"3s_readable",     type:"pressure",   text:"Story readable within 3 seconds of viewing",incompatibleConstraints:[] },
+    { id:"no_people_r",     type:"prohibition",text:"No people in frame",            incompatibleConstraints:["portrait_focus"] },
+    { id:"self_evident",    type:"pressure",   text:"Meaning must be self-evident — no caption needed",     incompatibleConstraints:[] },
+  ],
+  general: [
+    { id:"max_5_objects",   type:"precision",  text:"Max 5 objects",                 incompatibleConstraints:[] },
+    { id:"max_3_objects",   type:"precision",  text:"Exactly 3 objects",             incompatibleConstraints:[] },
+    { id:"photographable",  type:"precision",  text:"Must be photographable",        incompatibleConstraints:[] },
+    { id:"one_sitting_r",   type:"pressure",   text:"Made in one sitting",           incompatibleConstraints:[] },
+    { id:"no_purchase",     type:"prohibition",text:"No new tools or purchases",      incompatibleConstraints:[] },
+    { id:"shareable",       type:"pressure",   text:"Must be shareable",             incompatibleConstraints:[] },
+    { id:"30s_explainable", type:"pressure",   text:"Explainable in 30 seconds",     incompatibleConstraints:[] },
+    { id:"self_obvious",    type:"pressure",   text:"Cannot be explained — must be immediately obvious",     incompatibleConstraints:[] },
+    { id:"max_15min",       type:"length",     text:"Max 15 minutes to make",        incompatibleConstraints:[] },
+    { id:"works_immediately",type:"pressure",  text:"Must work immediately — no setup",incompatibleConstraints:[] },
+    { id:"fully_solves",    type:"pressure",   text:"Fully solves it — no compromise", incompatibleConstraints:[] },
+  ]
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// ENGINE: TASKS
+// ═══════════════════════════════════════════════════════════════════
+const TASKS = {
+  writing: [
+    { id:"silent_conflict",    text:"Write a scene where conflict exists but no one acknowledges it",           requiredTypes:["cognitive"],    allowedTypes:["cognitive","language","structure"],  blockedIds:[] },
+    { id:"indirect_confession",text:"Write a confession that is never directly stated",                         requiredTypes:["cognitive"],    allowedTypes:["cognitive","language"],             blockedIds:[] },
+    { id:"false_normal",       text:"Write a normal scene that slowly feels wrong",                             requiredTypes:["structure"],    allowedTypes:["structure","cognitive"],            blockedIds:[] },
+    { id:"time_loop",          text:"Write a moment that repeats with subtle, accumulating changes",            requiredTypes:["structure"],    allowedTypes:["structure","language"],            blockedIds:[] },
+    { id:"missing_context",    text:"Write a scene where key context is missing but completely implied",        requiredTypes:["cognitive"],    allowedTypes:["cognitive","perspective"],          blockedIds:[] },
+    { id:"power_shift",        text:"Write a scene where power shifts without anyone stating it",               requiredTypes:["cognitive"],    allowedTypes:["cognitive","structure"],            blockedIds:[] },
+    { id:"single_object",      text:"Write a story centered around one object that carries all meaning",        requiredTypes:["perspective"],  allowedTypes:["perspective","cognitive"],          blockedIds:[] },
+    { id:"contradiction",      text:"Write a story where details contradict each other — both feel true",       requiredTypes:["cognitive"],    allowedTypes:["cognitive","structure"],            blockedIds:[] },
+    { id:"two_conversations",  text:"Write a scene where two people are talking about different things without realizing it", requiredTypes:["cognitive"], allowedTypes:["cognitive","format","language"], blockedIds:[] },
+    { id:"avoided_topic",      text:"Write a scene where something important is avoided the entire time",       requiredTypes:["cognitive"],    allowedTypes:["cognitive","language"],            blockedIds:[] },
+    { id:"almost_said",        text:"Write a moment where someone almost says something — but doesn't",         requiredTypes:["cognitive"],    allowedTypes:["cognitive","structure","format"],  blockedIds:[] },
+    { id:"obvious_ending",     text:"Write a story where the ending is obvious from the first line",            requiredTypes:["structure"],    allowedTypes:["structure","cognitive"],            blockedIds:[] },
+    { id:"polite_tension",     text:"Write a scene where the tension comes entirely from excessive politeness", requiredTypes:["cognitive"],    allowedTypes:["cognitive","language","format"],   blockedIds:[] },
+    { id:"nothing_happens",    text:"Write a story where nothing physically happens — but everything changes",  requiredTypes:["cognitive"],    allowedTypes:["cognitive","language"],            blockedIds:[] },
+    { id:"the_lie",            text:"Write a scene where someone is lying — we never hear the truth",           requiredTypes:["cognitive"],    allowedTypes:["cognitive","format","language"],   blockedIds:[] },
+    { id:"reader_knows",       text:"Write a story where the reader understands something the characters never will", requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],         blockedIds:[] },
+    { id:"distorted_time",     text:"Write a scene where time feels stretched or compressed",                   requiredTypes:["cognitive"],    allowedTypes:["cognitive","structure"],            blockedIds:["reverse"] },
+    { id:"correct_misread",    text:"Write a moment where someone misinterprets everything — and is right",     requiredTypes:["cognitive"],    allowedTypes:["cognitive","language"],            blockedIds:[] },
+    { id:"fading_memory",      text:"Write a story that feels like a memory fading as you read it",            requiredTypes:["structure"],    allowedTypes:["structure","language","cognitive"], blockedIds:[] },
+    { id:"different_memories", text:"Write a scene where two people remember the same event completely differently", requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],         blockedIds:[] },
+    { id:"unseen_warning",     text:"Write something that feels like a warning but never says what about",      requiredTypes:["cognitive"],    allowedTypes:["cognitive","language"],            blockedIds:[] },
+    { id:"watched",            text:"Write a scene where someone is being watched — nothing happens because of it", requiredTypes:["cognitive"], allowedTypes:["cognitive","perspective"],       blockedIds:[] },
+    { id:"env_tells_all",      text:"Write a scene where the environment tells more than the characters",       requiredTypes:["perspective"],  allowedTypes:["perspective","cognitive"],          blockedIds:["dialogue_only"] },
+    { id:"unexplained_stakes", text:"Write a scene where the stakes are never explained but feel enormous",     requiredTypes:["cognitive"],    allowedTypes:["cognitive","structure"],            blockedIds:[] },
+    { id:"trivial_matters",    text:"Write a moment where something completely trivial becomes everything",      requiredTypes:["cognitive"],    allowedTypes:["cognitive","structure"],            blockedIds:[] },
+    { id:"cant_leave",         text:"Write a scene where someone is trying to leave — and cannot",              requiredTypes:["cognitive"],    allowedTypes:["cognitive","structure","format"],  blockedIds:[] },
+    { id:"technically_true",   text:"Write a story where everything is technically correct — but misleading",   requiredTypes:["cognitive"],    allowedTypes:["cognitive","language"],            blockedIds:[] },
+    { id:"silence_carries",    text:"Write a scene where silence carries the meaning",                          requiredTypes:["cognitive"],    allowedTypes:["cognitive","structure"],            blockedIds:["dialogue_only","questions_only"] },
+    { id:"absence_matters",    text:"Write a story where something is missing — and that absence is everything",requiredTypes:["cognitive"],    allowedTypes:["cognitive","structure"],            blockedIds:[] },
+    { id:"unacknowledged_rep", text:"Write a scene where someone is replaced — no one acknowledges it",         requiredTypes:["cognitive"],    allowedTypes:["cognitive","structure"],            blockedIds:[] },
+    { id:"repeat_gets_worse",  text:"Write a story where something repeats — and gets worse each time",         requiredTypes:["structure"],    allowedTypes:["structure","cognitive"],            blockedIds:[] },
+    { id:"piece_together",     text:"Write a scene where the reader must piece together what happened",          requiredTypes:["cognitive"],    allowedTypes:["cognitive","structure"],            blockedIds:[] },
+    { id:"hidden_in_plain",    text:"Write a story where the truth is hidden in plain, simple language",         requiredTypes:["cognitive"],    allowedTypes:["cognitive","language"],            blockedIds:[] },
+    { id:"ending_redefines",   text:"Write a scene where the ending redefines everything before it",            requiredTypes:["structure"],    allowedTypes:["structure","cognitive"],            blockedIds:[] },
+    { id:"normal_except_one",  text:"Write a story where everything is completely normal — except one detail",  requiredTypes:["cognitive"],    allowedTypes:["cognitive","structure"],            blockedIds:[] },
+    { id:"goodbye_unsaid",     text:"Write a scene where someone says goodbye — without the word goodbye",      requiredTypes:["cognitive"],    allowedTypes:["cognitive","format","language"],   blockedIds:[] },
+    { id:"ordinary_horror",    text:"Write a horror story where nothing supernatural happens",                  requiredTypes:["cognitive"],    allowedTypes:["cognitive","language","structure"], blockedIds:[] },
+    { id:"powerful_silent",    text:"Write a scene where the most powerful character says the least",            requiredTypes:["cognitive"],    allowedTypes:["cognitive","structure","format"],  blockedIds:[] },
+    { id:"performing",         text:"Write a scene where someone is performing for an unseen audience",          requiredTypes:["cognitive"],    allowedTypes:["cognitive","perspective"],          blockedIds:[] },
+    { id:"realization_wrong",  text:"Write a moment where someone realizes something — and reacts incorrectly", requiredTypes:["cognitive"],    allowedTypes:["cognitive","structure"],            blockedIds:[] },
+  ],
+  coding: [
+    { id:"fake_random",    text:"Build something that appears random — but isn't",                   requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],   blockedIds:[] },
+    { id:"observation",    text:"Create a system that behaves differently when it's being tested",   requiredTypes:["cognitive"], allowedTypes:["cognitive","interaction"],  blockedIds:[] },
+    { id:"anticipate",     text:"Build a feature that anticipates user actions before they complete",requiredTypes:["interaction"],allowedTypes:["interaction","cognitive"], blockedIds:[] },
+    { id:"break_graceful", text:"Build something that fails gracefully — never breaks or throws",    requiredTypes:["interaction"],allowedTypes:["interaction","cognitive"], blockedIds:[] },
+    { id:"adapt_behavior", text:"Create logic that adapts based on previous user behavior",          requiredTypes:["cognitive"], allowedTypes:["cognitive","interaction"],  blockedIds:[] },
+    { id:"hide_complexity",text:"Build something that hides all complexity from the user",           requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],    blockedIds:[] },
+    { id:"feel_alive",     text:"Create a system that feels alive — responsive without being asked", requiredTypes:["interaction"],allowedTypes:["interaction","cognitive"], blockedIds:[] },
+    { id:"speed_trick",    text:"Create a feature that feels faster than it actually is",            requiredTypes:["interaction"],allowedTypes:["interaction","structure"],  blockedIds:[] },
+    { id:"learns_patterns",text:"Build a feature that learns user patterns and adapts",              requiredTypes:["cognitive"], allowedTypes:["cognitive","interaction"],  blockedIds:[] },
+    { id:"prevents_mistakes",text:"Build a system that prevents user mistakes without warning them", requiredTypes:["cognitive"], allowedTypes:["cognitive","interaction"],  blockedIds:[] },
+    { id:"context_aware",  text:"Build something that changes behavior based on context",            requiredTypes:["cognitive"], allowedTypes:["cognitive","interaction"],  blockedIds:[] },
+    { id:"reveal_features",text:"Create a system that reveals features only when users are ready",   requiredTypes:["cognitive"], allowedTypes:["cognitive","interaction"],  blockedIds:[] },
+    { id:"handle_ambiguity",text:"Build something that handles ambiguous input gracefully",          requiredTypes:["cognitive"], allowedTypes:["cognitive","interaction"],  blockedIds:[] },
+    { id:"no_explicit_rules",text:"Build something that works without explicitly defined rules",     requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],    blockedIds:[] },
+    { id:"calc_unusual",   text:"Build a calculator — with an unusual structural constraint",        requiredTypes:["structure"], allowedTypes:["structure","language"],     blockedIds:[] },
+    { id:"todo_constraint",text:"Build a todo list — with a core constraint that changes its meaning",requiredTypes:["interaction"],allowedTypes:["interaction","cognitive"], blockedIds:[] },
+    { id:"self_test",      text:"Write a program that generates its own tests",                      requiredTypes:["structure"], allowedTypes:["structure","cognitive"],    blockedIds:[] },
+    { id:"unusual_clock",  text:"Build a clock that shows time in an unusual way",                   requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],    blockedIds:[] },
+    { id:"sort_no_compare",text:"Write a sorting algorithm without using comparisons",               requiredTypes:["structure"], allowedTypes:["structure","language"],     blockedIds:[] },
+    { id:"ui_no_js",       text:"Build a UI component with no JavaScript",                           requiredTypes:["structure"], allowedTypes:["structure"],               blockedIds:[] },
+    { id:"impossible_misuse",text:"Write a function that is impossible to call incorrectly",         requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],    blockedIds:[] },
+    { id:"self_explains",  text:"Write code that explains itself entirely through structure and naming", requiredTypes:["language"],allowedTypes:["language","structure"],   blockedIds:[] },
+    { id:"game_loop",      text:"Write a playable game loop in under 100 lines",                     requiredTypes:["structure"], allowedTypes:["structure","interaction"],  blockedIds:[] },
+    { id:"search_no_backend",text:"Build search that works with zero backend",                       requiredTypes:["structure"], allowedTypes:["structure","cognitive"],    blockedIds:[] },
+  ],
+  design: [
+    { id:"invisible_guidance",text:"Design something that guides the user without any instructions", requiredTypes:["interaction"],allowedTypes:["interaction","cognitive"],  blockedIds:[] },
+    { id:"false_affordance", text:"Design something that appears interactive — but creates deliberate friction",requiredTypes:["cognitive"],allowedTypes:["cognitive","interaction"],blockedIds:[] },
+    { id:"minimal_functional",text:"Design something functional using the fewest elements possible", requiredTypes:["structure"], allowedTypes:["structure","cognitive"],    blockedIds:[] },
+    { id:"context_meaning",  text:"Design something that changes meaning based on context",          requiredTypes:["cognitive"], allowedTypes:["cognitive","interaction"],  blockedIds:[] },
+    { id:"one_color_page",   text:"Design a complete screen using only one hue",                     requiredTypes:["structure"], allowedTypes:["structure","language"],    blockedIds:[] },
+    { id:"icon_no_text",     text:"Design an icon that communicates function without any text",       requiredTypes:["language"],  allowedTypes:["language","structure"],    blockedIds:[] },
+    { id:"simplify_element", text:"Redesign a common UI element to be radically simpler",            requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],   blockedIds:[] },
+    { id:"type_poster",      text:"Design a poster using only typography — no images",               requiredTypes:["language"],  allowedTypes:["language","structure"],    blockedIds:[] },
+    { id:"data_no_chart",    text:"Design a data visualization that doesn't use charts or graphs",   requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],   blockedIds:[] },
+    { id:"packaging_no_words",text:"Design product packaging that communicates without words",       requiredTypes:["language"],  allowedTypes:["language","cognitive"],    blockedIds:[] },
+    { id:"error_not_failure",text:"Design an error state that doesn't feel like failure",            requiredTypes:["cognitive"], allowedTypes:["cognitive","interaction"],  blockedIds:[] },
+    { id:"nav_no_labels",    text:"Design a navigation system with no labels",                       requiredTypes:["language"],  allowedTypes:["language","interaction"],  blockedIds:[] },
+    { id:"fast_feeling",     text:"Design something that feels fast — regardless of actual speed",   requiredTypes:["interaction"],allowedTypes:["interaction","cognitive"], blockedIds:[] },
+    { id:"trust_building",   text:"Design something whose primary goal is building user trust",      requiredTypes:["cognitive"], allowedTypes:["cognitive","interaction"],  blockedIds:[] },
+    { id:"premium_minimal",  text:"Design something that feels premium using the absolute minimum",  requiredTypes:["structure"], allowedTypes:["structure","cognitive"],   blockedIds:[] },
+    { id:"reveals_itself",   text:"Design something that reveals itself through use",                requiredTypes:["interaction"],allowedTypes:["interaction","structure"],  blockedIds:[] },
+    { id:"experimental_nav", text:"Design a layout that breaks every common convention intentionally",requiredTypes:["structure"],allowedTypes:["structure","cognitive"],    blockedIds:[] },
+  ],
+  speaking: [
+    { id:"explain_no_name",  text:"Explain something without ever naming what it is",               requiredTypes:["cognitive"], allowedTypes:["cognitive","language"],    blockedIds:[] },
+    { id:"persuade_no_argue",text:"Convince someone — without directly arguing",                    requiredTypes:["cognitive"], allowedTypes:["cognitive","interaction"],  blockedIds:[] },
+    { id:"meaning_at_end",   text:"Tell a story where the meaning only reveals itself at the end",  requiredTypes:["structure"], allowedTypes:["structure","cognitive"],    blockedIds:[] },
+    { id:"explain_complex",  text:"Explain a complex topic to someone who knows nothing about it",  requiredTypes:["language"],  allowedTypes:["language","cognitive"],    blockedIds:[] },
+    { id:"disagree_speech",  text:"Give a persuasive speech for a position you genuinely disagree with", requiredTypes:["cognitive"], allowedTypes:["cognitive","language"],blockedIds:[] },
+    { id:"questions_day",    text:"Describe your day using only questions",                         requiredTypes:["format"],    allowedTypes:["format","cognitive"],      blockedIds:[] },
+    { id:"no_filler_talk",   text:"Give a 2-minute talk with no filler words",                      requiredTypes:["language"],  allowedTypes:["language","interaction"],  blockedIds:[] },
+    { id:"bad_news_well",    text:"Deliver bad news in a way that makes the recipient feel respected",requiredTypes:["cognitive"],allowedTypes:["cognitive","language"],    blockedIds:[] },
+    { id:"ordinary_profound",text:"Speak about something ordinary as if it changed your life",      requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],    blockedIds:[] },
+    { id:"same_story_twice", text:"Tell the same story twice — each version changes its meaning",   requiredTypes:["structure"], allowedTypes:["structure","cognitive"],    blockedIds:[] },
+    { id:"one_person_lobby", text:"Lobby for a single change — using only stories, no policy language", requiredTypes:["language"],allowedTypes:["language","cognitive"],  blockedIds:[] },
+    { id:"contradict_calmly",text:"Point out a flaw in something someone is proud of — without damaging them", requiredTypes:["cognitive"],allowedTypes:["cognitive","language"],blockedIds:[] },
+    { id:"silence_5s",       text:"Give a talk where silence is used as a deliberate tool at least once", requiredTypes:["interaction"],allowedTypes:["interaction","structure"],blockedIds:[] },
+  ],
+  music: [
+    { id:"melody_3notes",    text:"Write a melody using exactly 3 notes",                           requiredTypes:["structure"], allowedTypes:["structure","cognitive"],   blockedIds:[] },
+    { id:"found_composition",text:"Compose something using only found environmental sounds",         requiredTypes:["structure"], allowedTypes:["structure","interaction"], blockedIds:[] },
+    { id:"never_resolves",   text:"Write a chord progression that never resolves",                   requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],   blockedIds:[] },
+    { id:"one_source_beat",  text:"Make a beat using only one sound source — chopped and rearranged",requiredTypes:["structure"], allowedTypes:["structure","cognitive"],   blockedIds:[] },
+    { id:"silence_composed", text:"Write a piece where silence is as composed as the sound",         requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],   blockedIds:[] },
+    { id:"loop_any_entry",   text:"Compose a piece that sounds different depending on where you start listening", requiredTypes:["structure"],allowedTypes:["structure","cognitive"],blockedIds:[] },
+    { id:"emotion_theme",    text:"Write a theme for a character using only their emotional state — not personality", requiredTypes:["cognitive"],allowedTypes:["cognitive","structure"],blockedIds:[] },
+    { id:"constant_tension", text:"Create tension without changing tempo or volume",                 requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],   blockedIds:[] },
+    { id:"one_element_vary", text:"Create variation using only one musical element",                 requiredTypes:["structure"], allowedTypes:["structure"],               blockedIds:[] },
+    { id:"impossible_instru",text:"Write for an instrument in a way it was never designed to be played", requiredTypes:["cognitive"],allowedTypes:["cognitive","structure"], blockedIds:[] },
+    { id:"two_moods",        text:"Write a piece that contains two completely opposing emotional states — resolved into one", requiredTypes:["cognitive"],allowedTypes:["cognitive","structure"],blockedIds:[] },
+  ],
+  photography: [
+    { id:"story_no_people",  text:"Take a photo that tells a complete story with no people in it",  requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],   blockedIds:["portrait_focus"] },
+    { id:"portrait_no_face", text:"Shoot a portrait where the subject's face never appears",        requiredTypes:["structure"], allowedTypes:["structure","cognitive"],   blockedIds:[] },
+    { id:"familiar_strange", text:"Photograph something familiar as if no one has ever seen it",    requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],   blockedIds:[] },
+    { id:"rule_series",      text:"Create a photo series obeying one compositional rule throughout",requiredTypes:["structure"], allowedTypes:["structure"],               blockedIds:[] },
+    { id:"time_still",       text:"Photograph time passing without motion blur or before-and-after", requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],  blockedIds:[] },
+    { id:"wrong_place",      text:"Shoot a location that looks like a completely different place",   requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],   blockedIds:[] },
+    { id:"collective_meaning",text:"Take 5 photos that together say something none says alone",      requiredTypes:["structure"], allowedTypes:["structure","cognitive"],   blockedIds:[] },
+    { id:"implied_event_ph", text:"Capture something that suggests an unseen event just happened",   requiredTypes:["cognitive"], allowedTypes:["cognitive"],               blockedIds:[] },
+    { id:"out_of_place_ph",  text:"Capture something that feels distinctly out of place",            requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],   blockedIds:[] },
+    { id:"invisible_subject",text:"Photograph the subject without it ever appearing in the frame",   requiredTypes:["cognitive"], allowedTypes:["cognitive"],               blockedIds:[] },
+    { id:"same_light",       text:"Photograph 5 subjects in exactly the same light — reveal what changes", requiredTypes:["structure"],allowedTypes:["structure","cognitive"],blockedIds:[] },
+  ],
+  general: [
+    { id:"desk_create",      text:"Create something useful using only what's on your desk right now",requiredTypes:["structure"], allowedTypes:["structure","cognitive"],   blockedIds:[] },
+    { id:"game_rule",        text:"Invent a new rule for a game you already know",                   requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],   blockedIds:[] },
+    { id:"no_words_teach",   text:"Teach something using only demonstrations — no words",            requiredTypes:["language"],  allowedTypes:["language","cognitive"],    blockedIds:[] },
+    { id:"flaw_beautiful",   text:"Make something beautiful where a limitation is the core feature", requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],   blockedIds:[] },
+    { id:"remove_problem",   text:"Solve a mundane problem by removing it entirely",                 requiredTypes:["cognitive"], allowedTypes:["cognitive"],               blockedIds:[] },
+    { id:"rules_then_break", text:"Create a system with rules — then deliberately break exactly one",requiredTypes:["structure"], allowedTypes:["structure","cognitive"],   blockedIds:[] },
+    { id:"trash_gift",       text:"Make a gift for someone using only things you were going to discard", requiredTypes:["cognitive"],allowedTypes:["cognitive","structure"],blockedIds:[] },
+    { id:"medium_transfer",  text:"Recreate something great in a completely different medium",       requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],   blockedIds:[] },
+    { id:"forced_choice_g",  text:"Create something that forces a genuinely difficult choice",       requiredTypes:["cognitive"], allowedTypes:["cognitive","interaction"],  blockedIds:[] },
+    { id:"unexpected_solution",text:"Solve a problem in a way that creates a new, interesting one",  requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],   blockedIds:[] },
+    { id:"opposite_medium",  text:"Make something using the medium you're least comfortable with",   requiredTypes:["cognitive"], allowedTypes:["cognitive","structure"],   blockedIds:[] },
+    { id:"misread_purpose",  text:"Create something intended for one use that works better for another", requiredTypes:["cognitive"],allowedTypes:["cognitive"],            blockedIds:[] },
+  ]
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// ENGINE: TONES (with soft rules and constraint biasing)
+// ═══════════════════════════════════════════════════════════════════
+const TONES = {
+  writing: [
+    { id:"",          label:"— none —",                            preferredConstraints:[],                          discouragedConstraints:[],             preferredRestrictions:[],                       softRules:[] },
+    { id:"dark",      label:"Dark — dread, unease, shadow",        preferredConstraints:["subtext","hidden_conflict","unreliable","reader_infers"], discouragedConstraints:[], preferredRestrictions:["no_explanation","misleading_detail","unseen_presence","unresolved"], softRules:["Avoid clear resolution","Use implication instead of explanation","Let details feel slightly off","End with emotional weight rather than closure"] },
+    { id:"melancholic",label:"Melancholic — slow, aching, quiet",  preferredConstraints:["fragmented","repetition","observer"], discouragedConstraints:[], preferredRestrictions:["no_emotion_words","unresolved","feels_partial"], softRules:["Let absence carry more weight than presence","Avoid resolution","Use rhythm to create ache"] },
+    { id:"tense",     label:"Tense — coiled, breathless, sharp",   preferredConstraints:["hidden_conflict","reader_infers","fragmented"], discouragedConstraints:[], preferredRestrictions:["no_explanation","unresolved","implied_only"], softRules:["Maintain pressure throughout","Introduce uncertainty early","End before release"] },
+    { id:"absurd",    label:"Absurd — illogical, surreal, off-kilter",preferredConstraints:["contradiction_req","dual_meaning","tone_contradiction"], discouragedConstraints:[], preferredRestrictions:["misleading_detail","one_contradiction"], softRules:["Allow illogical elements","Let contradictions feel intentional","Surprise the reader subtly"] },
+    { id:"playful",   label:"Playful — light, witty, nimble",      preferredConstraints:["contradiction_req","dual_meaning","perspective_shift"], discouragedConstraints:["subtext","hidden_conflict"], preferredRestrictions:["misleading_detail","tone_shift"], softRules:["Introduce unexpected turns","Allow light humor","Break small expectations frequently"] },
+    { id:"poetic",    label:"Poetic — lyrical, rhythmic, dense",   preferredConstraints:["repetition","fragmented","circular"], discouragedConstraints:[], preferredRestrictions:["repeated_line","implied_only","unseen_presence"], softRules:["Focus on rhythm","Let meaning emerge gradually","Allow ambiguity","Let lines echo each other"] },
+    { id:"dry",       label:"Dry — deadpan, understated, flat",    preferredConstraints:["no_adjectives","list_format","tone_contradiction"], discouragedConstraints:[], preferredRestrictions:["no_emotion_words","no_explanation"], softRules:["Remove any trace of emotion from the surface","Let the gap between tone and content carry everything"] },
+    { id:"intimate",  label:"Intimate — close, warm, confessional",preferredConstraints:["second_person","unreliable","fragmented"], discouragedConstraints:[], preferredRestrictions:["no_names","unresolved"], softRules:["Keep the reader very close","Avoid distance","Let vulnerability show in the gaps"] },
+    { id:"cold",      label:"Cold — clinical, detached, exact",    preferredConstraints:["no_adjectives","observer","list_format"], discouragedConstraints:[], preferredRestrictions:["no_emotion_words","no_explanation"], softRules:["Use precise, detached language","Avoid emotional framing","Let the facts carry all weight"] },
+    { id:"surreal",   label:"Surreal — dreamlike, displaced",      preferredConstraints:["dual_meaning","time_distorted","contradiction_req"], discouragedConstraints:[], preferredRestrictions:["misleading_detail","second_read"], softRules:["Logic works internally but not externally","Resist explaining the dream"] },
+    { id:"elegiac",   label:"Elegiac — mourning, beautiful, slow", preferredConstraints:["circular","observer","repetition"], discouragedConstraints:[], preferredRestrictions:["no_emotion_words","unresolved","feels_partial"], softRules:["Mourn without sentimentality","Beauty from restraint","End without resolution"] },
+  ],
+  coding: [
+    { id:"",           label:"— none —",                           preferredConstraints:[], discouragedConstraints:[], preferredRestrictions:[], softRules:[] },
+    { id:"minimalist", label:"Minimalist — fewest lines possible",  preferredConstraints:["no_loops","no_vars_reuse"], discouragedConstraints:[], preferredRestrictions:["max_lines_30","no_duplication"], softRules:["Every line earns its place","If in doubt, remove it","No clever tricks that save one line but cost clarity"] },
+    { id:"paranoid",   label:"Paranoid — guard every edge case",    preferredConstraints:["graceful_fail","infer_intent"], discouragedConstraints:[], preferredRestrictions:["handles_edges","no_exact_input"], softRules:["Assume the worst input","Every path leads somewhere safe","Never throw — always return"] },
+    { id:"readable",   label:"Readable — name everything clearly",  preferredConstraints:["self_explaining"], discouragedConstraints:[], preferredRestrictions:["no_comments","no_duplication"], softRules:["Reading it aloud should describe what it does","Name functions as verbs","Name variables as nouns"] },
+    { id:"obfuscated", label:"Obfuscated — clever to the point of cruelty", preferredConstraints:["no_vars_reuse","state_only"], discouragedConstraints:["self_explaining"], preferredRestrictions:["no_comments"], softRules:["Correct but illegible","Readable only after deep study","Works — inexplicably"] },
+    { id:"elegant",    label:"Elegant — pure, symmetrical, satisfying", preferredConstraints:["no_loops","no_conditionals"], discouragedConstraints:[], preferredRestrictions:["max_lines_50","no_duplication"], softRules:["Symmetrical where possible","Each part mirrors another","Feels inevitable — like it could not have been written differently"] },
+    { id:"chaotic",    label:"Chaotic — works, but barely",         preferredConstraints:["event_driven","adapt_behavior"], discouragedConstraints:["self_explaining"], preferredRestrictions:[], softRules:["The correct answer, reached by accident","Feels like controlled collapse","Works — don't ask how"] },
+    { id:"ruthless",   label:"Ruthless — performance above all",    preferredConstraints:["no_loops","minimize_steps"], discouragedConstraints:[], preferredRestrictions:["no_duplication","max_lines_30"], softRules:["Every microsecond costs","Clarity sacrificed for speed","No graceful — only fast"] },
+    { id:"whimsical",  label:"Whimsical — solve it absurdly",       preferredConstraints:["css_only","fake_random"], discouragedConstraints:[], preferredRestrictions:[], softRules:["Solve the problem in a way that makes someone smile","Technically correct, creatively insane"] },
+  ],
+  design: [
+    { id:"",           label:"— none —",                           preferredConstraints:[], discouragedConstraints:[], preferredRestrictions:[], softRules:[] },
+    { id:"brutalist",  label:"Brutalist — raw, heavy, confrontational", preferredConstraints:["no_symmetry","layout_as_meaning"], discouragedConstraints:["minimal_elements"], preferredRestrictions:["no_icons","no_gradients"], softRules:["Use weight as a tool","Nothing apologizes for itself","Heaviness is the message"] },
+    { id:"soft",       label:"Soft — pastel, gentle, rounded",     preferredConstraints:["minimal_elements"], discouragedConstraints:["no_symmetry"], preferredRestrictions:["no_borders"], softRules:["Nothing sharp","Every edge rounded","Color tells users they are safe"] },
+    { id:"luxurious",  label:"Luxurious — refined, restrained",    preferredConstraints:["minimal_elements","single_typeface"], discouragedConstraints:["geometry_only"], preferredRestrictions:["must_feel_premium","max_3_colors"], softRules:["Restraint is the luxury","Space costs more than content","Never try hard — it shows"] },
+    { id:"dark_design",label:"Dark — muted, moody, noir",          preferredConstraints:["no_color","layout_as_meaning"], discouragedConstraints:[], preferredRestrictions:["no_gradients"], softRules:["Light is rare and earned","What is hidden is as important as what is shown"] },
+    { id:"minimal",    label:"Minimal — nothing unnecessary",      preferredConstraints:["minimal_elements","geometry_only"], discouragedConstraints:[], preferredRestrictions:["no_icons","no_photos","legend_free"], softRules:["If it could be removed without loss — remove it","Space is not emptiness, it is the design"] },
+    { id:"retro",      label:"Retro — dated on purpose",           preferredConstraints:["type_only","no_color"], discouragedConstraints:[], preferredRestrictions:["max_3_colors"], softRules:["Embrace the constraint that age imposes","Nostalgia through limitation"] },
+    { id:"clinical",   label:"Clinical — sterile, precise",        preferredConstraints:["no_symmetry","single_typeface"], discouragedConstraints:["geometry_only"], preferredRestrictions:["must_scan_3s","accessible"], softRules:["Objective, not emotional","Every element has a function","Beauty comes from precision"] },
+    { id:"playful",    label:"Playful — toy-like, bouncy, fun",    preferredConstraints:["anticipate_user","reveal_over_time"], discouragedConstraints:["no_symmetry"], preferredRestrictions:[], softRules:["Reward curiosity","Every interaction is a small delight","Nothing is too serious"] },
+    { id:"editorial",  label:"Editorial — magazine, asymmetric",   preferredConstraints:["no_symmetry","layout_as_meaning","type_only"], discouragedConstraints:[], preferredRestrictions:["one_typeface"], softRules:["Hierarchy through composition","Type and space do all the work"] },
+    { id:"surreal_d",  label:"Surreal — impossible, dream logic",  preferredConstraints:["context_shifts","false_affordance"], discouragedConstraints:[], preferredRestrictions:[], softRules:["What should not be possible — is","Disrupt expectations silently"] },
+  ],
+  speaking: [
+    { id:"",              label:"— none —",                        preferredConstraints:[], discouragedConstraints:[], preferredRestrictions:[], softRules:[] },
+    { id:"urgent",        label:"Urgent — every word counts",      preferredConstraints:["no_fillers","minimize_steps"], discouragedConstraints:[], preferredRestrictions:["max_90s","no_notes"], softRules:["No word earns its place by filling time","Cut everything that does not move the point forward"] },
+    { id:"solemn",        label:"Solemn — weighted, deliberate",   preferredConstraints:["slow_deliberate","rising_intensity"], discouragedConstraints:[], preferredRestrictions:["recorded"], softRules:["Weight every word","Pause before the important ones","Never rush"] },
+    { id:"comedic",       label:"Comedic — timing-driven, punchy", preferredConstraints:["structure_shift"], discouragedConstraints:["slow_deliberate"], preferredRestrictions:["max_90s"], softRules:["Timing is the joke","The pause before the punchline earns the laugh","Setup faster than you think"] },
+    { id:"confrontational",label:"Confrontational — direct, unapologetic", preferredConstraints:["steel_man","no_i"], discouragedConstraints:["slow_deliberate"], preferredRestrictions:["no_apology"], softRules:["Say the thing others hedge around","Name the thing precisely","Do not soften"] },
+    { id:"hypnotic",      label:"Hypnotic — slow, repetitive",     preferredConstraints:["slow_deliberate","no_conclusion"], discouragedConstraints:[], preferredRestrictions:[], softRules:["Repetition creates trance","Let sentences return to each other","Rhythm over argument"] },
+    { id:"nervous",       label:"Nervous — hesitant, fragmented",  preferredConstraints:["structure_shift","no_conclusion"], discouragedConstraints:["slow_deliberate"], preferredRestrictions:[], softRules:["Authenticity through imperfection","Let the struggle be visible","Fragmentation is honesty"] },
+    { id:"authoritative", label:"Authoritative — confident, no hedging", preferredConstraints:["no_fillers","indirect_arg"], discouragedConstraints:[], preferredRestrictions:["no_apology","one_point"], softRules:["Confidence comes from specificity","Hedge nothing","End statements as statements — not questions"] },
+    { id:"conspiratorial",label:"Conspiratorial — lean in",        preferredConstraints:["indirect_arg","no_conclusion"], discouragedConstraints:[], preferredRestrictions:["no_direct_claims"], softRules:["Speak as if sharing something the audience almost isn't meant to hear","Lower energy draws listeners closer"] },
+    { id:"grief_stricken",label:"Grief-stricken — hold it together, barely", preferredConstraints:["slow_deliberate","no_fillers"], discouragedConstraints:[], preferredRestrictions:["recorded"], softRules:["The effort to stay composed is the performance","What is not said costs the most"] },
+  ],
+  music: [
+    { id:"",          label:"— none —",                            preferredConstraints:[], discouragedConstraints:[], preferredRestrictions:[], softRules:[] },
+    { id:"eerie",     label:"Eerie — unsettling, hollow, still",   preferredConstraints:["silence_composed","no_resolution","constant_tension"], discouragedConstraints:[], preferredRestrictions:["no_percussion","no_resolution_r"], softRules:["Silence unnerves","Dissonance held too long becomes dread","What isn't there is scarier than what is"] },
+    { id:"euphoric",  label:"Euphoric — rising, overwhelming",     preferredConstraints:["loop_any_entry"], discouragedConstraints:["silence_composed"], preferredRestrictions:["humable"], softRules:["Build until it breaks","The release must be earned by the tension before it"] },
+    { id:"melancholic_m",label:"Melancholic — minor key, slow decay",preferredConstraints:["silence_composed","three_notes"], discouragedConstraints:[], preferredRestrictions:["no_tempo_change_r","under_90s"], softRules:["Let notes decay into silence","Nothing resolves cleanly","Beauty from incompletion"] },
+    { id:"aggressive",label:"Aggressive — loud, relentless",       preferredConstraints:["constant_tension"], discouragedConstraints:["silence_composed","three_notes"], preferredRestrictions:["no_resolution_r"], softRules:["No breathing room","Maintain pressure without dynamic contrast","The constraint is the aggression"] },
+    { id:"sparse",    label:"Sparse — lots of silence, few notes", preferredConstraints:["silence_composed","single_element","three_notes"], discouragedConstraints:[], preferredRestrictions:["no_percussion","under_60s"], softRules:["Every note costs something","The spaces between notes are the composition","Choose what survives"] },
+    { id:"dense",     label:"Dense — layered, thick, overwhelming",preferredConstraints:["one_source","loop_any_entry"], discouragedConstraints:["three_notes","single_element"], preferredRestrictions:[], softRules:["Too much becomes a texture","Individual elements disappear into the whole","Overwhelming is the point"] },
+    { id:"nostalgic", label:"Nostalgic — warm, faded, familiar",   preferredConstraints:["repetition","found_sounds"], discouragedConstraints:[], preferredRestrictions:["humable"], softRules:["Familiar progressions shifted slightly","Memory is never quite accurate — use that"] },
+    { id:"glacial",   label:"Glacial — barely moving, enormous",   preferredConstraints:["silence_composed","no_tempo_change"], discouragedConstraints:[], preferredRestrictions:["no_tempo_change_r","no_percussion"], softRules:["Immense slowness","Each change takes longer than expected","The weight of stillness"] },
+    { id:"frantic",   label:"Frantic — scrambled, barely controlled",preferredConstraints:["random_pitches","constant_tension"], discouragedConstraints:["silence_composed"], preferredRestrictions:[], softRules:["Barely controlled energy","Feel of imminent collapse — never quite arriving","Speed breeds anxiety"] },
+  ],
+  photography: [
+    { id:"",          label:"— none —",                            preferredConstraints:[], discouragedConstraints:[], preferredRestrictions:[], softRules:[] },
+    { id:"stark",     label:"Stark — high contrast, no softness",  preferredConstraints:["no_postprocessing","no_cropping"], discouragedConstraints:[], preferredRestrictions:["natural_light_r","no_postprocess_r"], softRules:["Shadows are as important as light","Remove anything that softens the image"] },
+    { id:"intimate",  label:"Intimate — close, personal, unguarded",preferredConstraints:["natural_light","portrait_focus"], discouragedConstraints:[], preferredRestrictions:["single_shot"], softRules:["Proximity is the story","The subject shouldn't know you're still looking"] },
+    { id:"cinematic", label:"Cinematic — widescreen, filmic",      preferredConstraints:["implied_event","no_people"], discouragedConstraints:[], preferredRestrictions:["single_shot","3s_readable"], softRules:["Compose as a frame in a sequence","Suggest the scene before and after"] },
+    { id:"abstract",  label:"Abstract — shape and light over subject",preferredConstraints:["extreme_lens","out_of_place"], discouragedConstraints:["no_staging"], preferredRestrictions:["no_postprocess_r"], softRules:["Subject becomes texture","Meaning comes from form, not content"] },
+    { id:"melancholic_p",label:"Melancholic — muted, lonely, still",preferredConstraints:["no_people","hidden_subject"], discouragedConstraints:[], preferredRestrictions:["natural_light_r","single_shot"], softRules:["Absence over presence","Stillness that aches","Natural decay and shadow"] },
+    { id:"ominous",   label:"Ominous — dark, heavy, threatening",  preferredConstraints:["implied_event","hidden_subject"], discouragedConstraints:[], preferredRestrictions:["no_staging_r"], softRules:["What is about to happen","Dread requires implication — never fact"] },
+    { id:"joyful",    label:"Joyful — bright, spontaneous, alive", preferredConstraints:["no_staging","natural_light"], discouragedConstraints:["hidden_subject"], preferredRestrictions:["single_shot"], softRules:["Joy cannot be staged","Catch it or miss it","Light and movement"] },
+    { id:"minimal_p", label:"Minimal — negative space, one subject",preferredConstraints:["no_postprocessing","extreme_lens"], discouragedConstraints:[], preferredRestrictions:["single_shot","natural_light_r"], softRules:["The subject earns attention by being alone","Space is part of the image"] },
+    { id:"forensic",  label:"Forensic — objective, documentary",   preferredConstraints:["no_staging","no_postprocessing"], discouragedConstraints:[], preferredRestrictions:["no_postprocess_r","no_staging_r","single_shot"], softRules:["Record, don't interpret","Your opinion is irrelevant","Document as it is"] },
+    { id:"romantic",  label:"Romantic — golden light, longing",    preferredConstraints:["natural_light","portrait_focus"], discouragedConstraints:["no_postprocessing"], preferredRestrictions:["single_shot"], softRules:["Light is nostalgia","Soft focus of memory","Beauty as a kind of grief"] },
+  ],
+  general: [
+    { id:"",           label:"— none —",                           preferredConstraints:[], discouragedConstraints:[], preferredRestrictions:[], softRules:[] },
+    { id:"playful",    label:"Playful — fun first, craft second",  preferredConstraints:["rules_then_break","flaw_beautiful"], discouragedConstraints:[], preferredRestrictions:["one_sitting_r"], softRules:["The best outcome surprises you","Delight is a valid goal"] },
+    { id:"serious",    label:"Serious — considered, intentional",  preferredConstraints:["forced_choice","remove_problem"], discouragedConstraints:[], preferredRestrictions:["fully_solves"], softRules:["Every choice earns its place","Intention over instinct"] },
+    { id:"absurd",     label:"Absurd — the weirder the better",    preferredConstraints:["unrelated_method","rules_then_break"], discouragedConstraints:[], preferredRestrictions:[], softRules:["Normal approaches are banned","If it makes someone pause — go further"] },
+    { id:"dark",       label:"Dark — discomfort as a tool",        preferredConstraints:["forced_choice","flaw_beautiful"], discouragedConstraints:[], preferredRestrictions:[], softRules:["Use discomfort intentionally","What is difficult to make may be necessary to experience"] },
+    { id:"minimalist", label:"Minimalist — less is the constraint",preferredConstraints:["remove_problem","no_words"], discouragedConstraints:[], preferredRestrictions:["max_3_objects","self_obvious"], softRules:["Until something breaks by removal — keep removing","Simplicity is the hardest discipline"] },
+    { id:"maximalist", label:"Maximalist — more of everything",    preferredConstraints:["rules_then_break"], discouragedConstraints:["remove_problem"], preferredRestrictions:[], softRules:["Until it is too much — then add one more thing","Abundance is the form"] },
+    { id:"nostalgic",  label:"Nostalgic — draw from memory",       preferredConstraints:["medium_transfer","trash_gift"], discouragedConstraints:[], preferredRestrictions:["no_purchase"], softRules:["Work from memory, not reference","Memory improves everything — and distorts it"] },
+    { id:"tender",     label:"Tender — gentle, careful, human",    preferredConstraints:["trash_gift","flaw_beautiful"], discouragedConstraints:[], preferredRestrictions:["one_sitting_r"], softRules:["Care is the medium","What would make someone feel seen"] },
+    { id:"satirical",  label:"Satirical — mock the form itself",   preferredConstraints:["rules_then_break","misread_purpose"], discouragedConstraints:[], preferredRestrictions:[], softRules:["Affection and critique at once","Know the rules before breaking them publicly"] },
+    { id:"intellectual",label:"Intellectual — focus on reasoning", preferredConstraints:["remove_problem","forced_choice","unrelated_method"], discouragedConstraints:[], preferredRestrictions:["30s_explainable"], softRules:["The answer must be defensible","Reasoning matters more than result"] },
+  ]
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// DIFFICULTY WEIGHT LIMITS
+// ═══════════════════════════════════════════════════════════════════
+const DIFF_LIMITS = { warmup:{maxC:1,maxR:0,maxWeight:2}, easy:{maxC:1,maxR:0,maxWeight:3}, medium:{maxC:1,maxR:1,maxWeight:5}, hard:{maxC:2,maxR:1,maxWeight:8}, brutal:{maxC:2,maxR:2,maxWeight:10}, impossible:{maxC:2,maxR:2,maxWeight:10} };
+
+const IMPOSSIBLE_ESCALATORS = [
+  "Every single sentence must simultaneously satisfy both constraints — not alternating, both at once, always",
+  "You cannot break either constraint even once — a single violation means starting over from zero",
+  "The constraints must be in visible tension throughout — the difficulty must be felt by the reader",
+  "Both constraints must be strongest at the most emotionally intense moment in the piece",
+  "The constraints interact: wherever one is most present, the other must intensify alongside it",
+];
+
+const TWISTS = [
+  "The final line must reframe everything that came before it",
+  "Break one rule exactly once — make it the most important moment",
+  "The reader should understand something before the characters do",
+  "The beginning and ending must feel like they belong to different pieces — until they don't",
+  "One element must appear to be a mistake — then reveal itself as intentional",
+  "The piece must work if read backwards — different meaning, not nonsense",
+  "The most important thing must never become the focus",
+  "The emotional peak must arrive without warning and without preparation",
+  "The constraint you find most limiting is the one you must lean into hardest",
+  "The ending must feel inevitable — but only on reflection",
+];
+
+const FUSIONS = {
+  writing:     [{ label:"Silence × Subtext", desc:"Dialogue only + nothing said is literal", constraints:["dialogue_only","subtext"], restrictions:["no_explanation","max_200"] }],
+  coding:      [{ label:"Speed × Legibility", desc:"Optimised + reads like plain English", constraints:["minimize_steps","self_explaining"], restrictions:["max_lines_30","no_comments"] }],
+  design:      [{ label:"Void × Structure", desc:"No background + typography only carries hierarchy", constraints:["no_color","type_only"], restrictions:["one_typeface","must_scan_3s"] }],
+  speaking:    [{ label:"Question × Proof", desc:"Only questions + must build a persuasive argument", constraints:["questions_speak","indirect_arg"], restrictions:["max_90s","no_notes"] }],
+  music:       [{ label:"3 Notes × Full Arc", desc:"Only 3 pitches + complete emotional journey", constraints:["three_notes","silence_composed"], restrictions:["no_tempo_change_r","under_90s"] }],
+  photography: [{ label:"Absence × Presence", desc:"No people + human story unmistakable", constraints:["no_people","implied_event"], restrictions:["single_shot","3s_readable"] }],
+  general:     [{ label:"Less × More", desc:"Fewest elements + richest possible meaning", constraints:["no_words","flaw_beautiful"], restrictions:["max_3_objects","self_obvious"] }],
+};
+
+const SIGNATURES = [
+  { id:"silent-argument", name:"The Silent Argument", category:"Writing", tagline:"Two rivals. Zero direct confrontation.", task:"Write a conversation between two characters who despise each other", constraints:["Only through dialogue","Nothing either character says acknowledges the tension directly"], restrictions:["No character names","Max 180 words","Cannot use any word that describes conflict"], twist:"The reader must feel the hatred more intensely with each exchange", softRules:["Hatred must be felt in every line — never named","Let politeness be the weapon"], isSignature:true },
+  { id:"unsaid-letter",   name:"The Unsaid Letter",  category:"Writing", tagline:"Everything felt. Nothing spoken.", task:"Write a letter from someone who cannot say what they actually mean", constraints:["Written as step-by-step instructions for a mundane task","Every instruction is also an emotional confession"], restrictions:["No first-person pronouns","Max 150 words","No question marks"], twist:"The last instruction must be the one they most needed to say", softRules:["The mundane task must feel completely real","The emotional weight must be completely real"], isSignature:true },
+  { id:"loop-never-breaks",name:"The Loop That Never Breaks",category:"Writing",tagline:"Circular. Inevitable. Suffocating.",task:"Write a scene in which someone repeats the same action, believing each time it will be different", constraints:["The scene must loop — last line returns to the first","The repetition must feel increasingly inevitable, not random"], restrictions:["No character can acknowledge the loop","Max 220 words","No dialogue"], twist:"One word must change on each repetition — make it the most important word", softRules:["Doom accumulates in small words","The loop must tighten, not just repeat"], isSignature:true },
+  { id:"ghost-in-code",   name:"Ghost in the Code",  category:"Coding", tagline:"The function that knows it's being watched.", task:"Write a function that behaves differently depending on whether it's being tested", constraints:["The function must detect its own testing environment","Production and test behaviors must be completely different — not just output values"], restrictions:["No external test detection libraries","Max 50 lines","Must include a comment explaining why this is dangerous"], twist:"The test must pass perfectly. The production behavior must be subtly, quietly wrong.", softRules:["The danger is the point","Make it work — that's what makes it frightening"], isSignature:true },
+  { id:"one-color-world", name:"The One-Color World",category:"Design",  tagline:"A full emotional range. One hue.", task:"Design a complete UI screen using exactly one hue in every possible shade and weight", constraints:["One hue only — shades, tints, and tones","Typography and spacing create all hierarchy — no icons, no lines, no shapes"], restrictions:["No photography","Max 3 font sizes","Must feel premium, not accidental"], twist:"The darkest shade may be used exactly once — for the single most important element", softRules:["Space is the second color","Hierarchy through weight and size alone"] , isSignature:true },
+  { id:"speak-without-stating",name:"Speak Without Stating",category:"Speaking",tagline:"Make your point. Never say it.", task:"Deliver a 90-second persuasive piece on any topic — without ever stating your conclusion", constraints:["Never state your conclusion explicitly","Lead the listener to it entirely through evidence, story, and implication"], restrictions:["Max 90 seconds","No rhetorical questions","The conclusion must be completely obvious by the end"], twist:"Pause for 5 full seconds before your last sentence. Mean it.", softRules:["Your restraint is the argument","The audience reaching it themselves is the persuasion"], isSignature:true },
+  { id:"three-note-etude",name:"The Three-Note Étude",category:"Music", tagline:"Poverty of notes. Richness of feeling.", task:"Compose a complete musical piece using exactly 3 pitches", constraints:["Exactly 3 pitches — chosen before you begin","Must move through at least 3 distinct emotional states using only rhythm, dynamics, and those 3 notes"], restrictions:["No tempo change","Must be under 90 seconds","Must be performed, not just written"], twist:"The third emotional state must feel completely unexpected given the first two", softRules:["Limitation forces invention","The 3 notes are your entire vocabulary — use every register"], isSignature:true },
+  { id:"invisible-subject",name:"The Invisible Subject",category:"Photography",tagline:"The most important thing is never in the frame.", task:"Take a photograph where the true subject — the thing the image is really about — never appears", constraints:["Subject entirely implied through context, shadow, and absence","Viewer must identify the subject within 5 seconds"], restrictions:["No people","Single shot, no cropping","Natural light only"], twist:"The absence must feel heavier than a presence would", softRules:["What is not shown must be more present than what is","Composition points to the gap"], isSignature:true },
+];
+
+// ═══════════════════════════════════════════════════════════════════
+// GENERATION ENGINE
+// ═══════════════════════════════════════════════════════════════════
+let currentMode = 'random', lastChallenge = null, savedList = [], selectedSig = 0;
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  document.getElementById('toggle-label').textContent = next === 'dark' ? 'Dark' : 'Light';
+  localStorage.setItem('theme', next);
+}
+
+(function(){
+  const t = localStorage.getItem('theme') || 'light';
+  document.documentElement.setAttribute('data-theme', t);
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('toggle-label').textContent = t === 'dark' ? 'Dark' : 'Light';
+    updateTones(); buildSigGrid();
+  });
+})();
+
+function switchMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.mode-panel').forEach(p => p.classList.remove('active'));
+  document.querySelector(`.mode-tab[onclick="switchMode('${mode}')"]`).classList.add('active');
+  document.getElementById(`panel-${mode}`).classList.add('active');
+  document.getElementById('output').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// FIX #7: CONSTRAINT INTERACTION RULES
+// When two specific constraints co-occur, produce a synthesised effect
+// ═══════════════════════════════════════════════════════════════════
+const INTERACTION_RULES = {
+  writing: [
+    { combo:["dialogue_only","subtext"],         effect:"Every line must mean something different from what it says — surface and depth must coexist in every exchange" },
+    { combo:["dialogue_only","hidden_conflict"],  effect:"The war between them must be fought entirely through politeness and word choice — never directness" },
+    { combo:["subtext","reader_infers"],          effect:"The reader must understand the truth before either character does — and watch them not understand it" },
+    { combo:["unreliable","dual_meaning"],        effect:"Every statement must be simultaneously the narrator's lie and the actual truth — both readings valid" },
+    { combo:["circular","hidden_conflict"],       effect:"Each loop must return with the conflict slightly more present — felt but never named — until it fills the room" },
+    { combo:["fragmented","reader_infers"],       effect:"The gaps between fragments must carry more weight than the fragments themselves — the white space is the story" },
+    { combo:["repetition","tone_contradiction"],  effect:"The repeated phrase must feel heavier each time, despite the tone remaining light — weight accumulates invisibly" },
+    { combo:["multi_perspective","dual_meaning"], effect:"Each perspective must make the same events mean the opposite — and neither can be wrong" },
+    { combo:["no_adjectives","subtext"],          effect:"Every noun and verb must carry the weight that adjectives would normally take — precision becomes the subtext" },
+    { combo:["second_person","hidden_conflict"],  effect:"The you must be implicated in the conflict without ever being told — they feel it before they understand it" },
+  ],
+  coding: [
+    { combo:["hidden_logic","speed_illusion"],    effect:"The user must feel like the system knows what they want before they complete their action — invisibly, effortlessly" },
+    { combo:["graceful_fail","adaptive"],         effect:"Every failure must teach the system something — recovery and learning are the same event" },
+    { combo:["self_explaining","no_vars_reuse"],  effect:"The immutability must make the code more readable, not less — each transformation earns a name that explains the journey" },
+    { combo:["state_only","hidden_logic"],        effect:"All complexity lives in state transitions the user never sees — the UI surface must feel frictionless above the machinery" },
+    { combo:["infer_intent","minimize_steps"],    effect:"The system must reduce friction by understanding what the user meant, not just what they did — one action replaces three" },
+  ],
+  design: [
+    { combo:["no_text","layout_as_meaning"],      effect:"The composition itself must be the only language — position, scale, and weight carry all the semantic load" },
+    { combo:["minimal_elements","context_shifts"],effect:"Each of the few elements must mean different things in different contexts — ambiguity is the design, not a failure of it" },
+    { combo:["type_only","no_symmetry"],          effect:"Asymmetric typography must create hierarchy and tension simultaneously — the imbalance must feel inevitable, not accidental" },
+    { combo:["anticipate_user","reveal_over_time"],effect:"The design must reward patience — features that reveal themselves must feel like discoveries, not tutorials" },
+    { combo:["one_color","layout_as_meaning"],    effect:"Space and scale become the only differentiators — the single hue must carry meaning through its shade and weight alone" },
+  ],
+  speaking: [
+    { combo:["indirect_arg","no_conclusion"],     effect:"The argument must be so well constructed that the conclusion arrives in the listener's mind a moment before you finish — they complete it" },
+    { combo:["steel_man","emotional_only"],       effect:"The emotional case for the opposing view must be so strong that you feel it, not just argue it — conviction without belief" },
+    { combo:["slow_deliberate","rising_intensity"],effect:"Slowness creates weight — each pause must make the next word feel more significant than the last" },
+    { combo:["questions_speak","indirect_arg"],   effect:"Every question must push the listener one step closer to your conclusion — questions as invisible argument" },
+    { combo:["no_fillers","structure_shift"],     effect:"The silence left by removing fillers becomes the space where the shift happens — the pause before the turn is the turn" },
+  ],
+  music: [
+    { combo:["three_notes","silence_composed"],   effect:"The silences between the three notes must become as identifiable as the notes themselves — five pitches: three sounded, two silent" },
+    { combo:["no_resolution","constant_tension"], effect:"Tension must build without any harmonic escape valve — every movement promises resolution and withdraws it" },
+    { combo:["found_sounds","silence_composed"],  effect:"The environmental silence must be as composed as the found sounds — the room itself is an instrument" },
+    { combo:["single_element","loop_any_point"],  effect:"One element evolving must feel like a complete journey from any starting point — variation as both structure and surprise" },
+    { combo:["random_pitches","silence_composed"],effect:"The chance-chosen pitches must be arranged so that their silences feel as inevitable as the notes — accident becomes necessity" },
+  ],
+  photography: [
+    { combo:["no_people","implied_event"],        effect:"The absence of people and the implied event must work together — the scene must feel like the moment just after, or just before" },
+    { combo:["hidden_subject","natural_light"],   effect:"The natural light must point toward the absent subject — light as direction, absence as presence" },
+    { combo:["extreme_lens","out_of_place"],      effect:"The distortion of the lens must amplify what is already strange — the out-of-place element must become more so under the glass" },
+    { combo:["no_cropping","implied_event"],      effect:"The full, uncropped frame must contain exactly enough — the implied event must live at the edge of what the frame includes" },
+    { combo:["no_staging","one_rule_series"],     effect:"The geometric rule must be found, not imposed — every image proves the rule exists in the world, not in the photographer's arrangement" },
+  ],
+  general: [
+    { combo:["flaw_as_feature","no_explanation"], effect:"The limitation that became the point must be obvious without being named — the audience must feel it before they understand it" },
+    { combo:["unrelated_method","rules_first"],   effect:"The borrowed method becomes the ruleset — the rules are the method's logic translated into this new domain" },
+    { combo:["forced_choice","no_words"],         effect:"The difficult choice must be communicated through physical arrangement or visual form alone — both options must feel weighted without language" },
+    { combo:["problem_removed","no_explanation"], effect:"The absence of the problem must be self-evident — the viewer must realize the original problem is gone before they identify what replaced it" },
+  ]
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// FIX #4 (SCALED): TONE STRENGTH BY DIFFICULTY
+// ═══════════════════════════════════════════════════════════════════
+const TONE_STRENGTH = { warmup:1, easy:1.5, medium:2, hard:3, brutal:4, impossible:5 };
+
+// ═══════════════════════════════════════════════════════════════════
+// SESSION MEMORY (Fix #6: avoid immediate repetition)
+// ═══════════════════════════════════════════════════════════════════
+const SESSION = { lastConstraintIds:[], lastTaskId:null, lastCat:null, count:0 };
+
+// ═══════════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════════
+const DATA_LABELS = { writing:'Writing', coding:'Coding', design:'Design', speaking:'Speaking', music:'Music', photography:'Photography', general:'General Creativity' };
+
+function updateTones() {
+  const cat = document.getElementById('category').value;
+  const sel = document.getElementById('tone');
+  const tones = TONES[cat] || TONES.general;
+  sel.innerHTML = tones.map(t => `<option value="${t.id}">${t.label}</option>`).join('');
+}
+
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function weightedPick(arr, scoreFn) {
+  const scored = arr.map(x => ({ x, w: Math.max(0.05, scoreFn(x)) }));
+  const total = scored.reduce((s, o) => s + o.w, 0);
+  let r = Math.random() * total;
+  for (const o of scored) { r -= o.w; if (r <= 0) return o.x; }
+  return scored[scored.length - 1].x;
+}
+
+// FIX #2: Bidirectional compatibility check
+function isCompatible(a, b) {
+  return !(
+    a.incompatibleConstraints.includes(b.id) ||
+    b.incompatibleConstraints.includes(a.id)
+  );
+}
+
+// FIX #9: Minimum interesting score check
+function interestScore(constraints) {
+  let score = 0;
+  for (const c of constraints) {
+    score += c.weight || 1;
+    if (c.type === 'cognitive') score += 2;
+    if (['subtext','hidden_conflict','reader_infers','dual_meaning','unreliable'].includes(c.id)) score += 2;
+  }
+  return score;
+}
+
+// Check for interaction rule match
+function findInteraction(constraints, cat) {
+  const rules = INTERACTION_RULES[cat] || [];
+  const ids = constraints.map(c => c.id);
+  for (const rule of rules) {
+    if (rule.combo.every(id => ids.includes(id))) return rule;
+  }
+  return null;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// GENERATE
+// ═══════════════════════════════════════════════════════════════════
+function generate() {
+  const cat    = document.getElementById('category').value;
+  const diff   = document.getElementById('difficulty').value;
+  const toneId = document.getElementById('tone').value;
+  const time   = document.getElementById('timelimit').value;
+
+  const taskPool        = TASKS[cat];
+  const constraintPool  = CONSTRAINTS[cat];
+  const restrictionPool = RESTRICTIONS[cat];
+  const toneData        = (TONES[cat] || []).find(t => t.id === toneId) || { preferredConstraints:[], discouragedConstraints:[], preferredRestrictions:[], softRules:[] };
+  const limits          = DIFF_LIMITS[diff] || DIFF_LIMITS.medium;
+  const toneStr         = TONE_STRENGTH[diff] || 2;
+
+  // FIX #7: Fusion — 28% chance, or higher at hard+
+  const fusionPool = FUSIONS[cat];
+  const fusionThreshold = ['hard','brutal','impossible'].includes(diff) ? 0.35 : 0.28;
+  const fusion = fusionPool && fusionPool.length && Math.random() < fusionThreshold ? pick(fusionPool) : null;
+
+  // Pick task — FIX #6: avoid immediate repeat
+  let task;
+  const avoidTask = SESSION.lastCat === cat ? SESSION.lastTaskId : null;
+  const taskCandidates = taskPool.filter(t => t.id !== avoidTask);
+  task = pick(taskCandidates.length ? taskCandidates : taskPool);
+
+  let chosenConstraints = [], chosenRestrictions = [], escalator = null, interaction = null;
+
+  // ── Attempt generation up to 5 times to hit minimum interest score ──
+  let attempts = 0;
+  while (attempts < 5) {
+    chosenConstraints = []; chosenRestrictions = [];
+
+    if (fusion) {
+      chosenConstraints = fusion.constraints.map(id =>
+        constraintPool.find(c => c.id === id) || { id, type:'cognitive', weight:3, text:id, incompatibleConstraints:[], preferredRestrictions:[], discouragedRestrictions:[], incompatibleRestrictions:[], exclusiveWithTypes:[], subtype:'fused' }
+      );
+      chosenRestrictions = fusion.restrictions.map(id =>
+        restrictionPool.find(r => r.id === id) || { id, type:'precision', text:id, incompatibleConstraints:[] }
+      );
+    } else {
+      // FIX #1: IMPOSSIBLE — algorithmic, not cosmetic
+      // Requires one cognitive + one structure/format/perspective, forces max weight, adds escalator
+      const effectiveRequired = diff === 'impossible'
+        ? [...new Set([...(task.requiredTypes || []), 'cognitive'])]
+        : (task.requiredTypes || []);
+
+      // FIX #3: filter by allowedTypes + task blockedIds
+      let eligible = constraintPool.filter(c =>
+        task.allowedTypes.includes(c.type) &&
+        !task.blockedIds.includes(c.id)
+      );
+
+      // FIX #6: penalise recently used constraints
+      const recentIds = SESSION.lastConstraintIds;
+
+      const usedTypes = new Set();
+      let totalWeight = 0;
+      const maxC = diff === 'impossible' ? 2 : limits.maxC;
+
+      for (let i = 0; i < maxC; i++) {
+        let pool = eligible.filter(c => {
+          if (chosenConstraints.some(ch => ch.id === c.id)) return false;
+          // FIX #2: bidirectional compatibility
+          if (chosenConstraints.some(ch => !isCompatible(ch, c))) return false;
+          if (c.exclusiveWithTypes.length && c.exclusiveWithTypes.some(t => usedTypes.has(t))) return false;
+          // FIX #1: Impossible requires both cognitive AND a non-cognitive type
+          if (diff === 'impossible' && i === 1) {
+            const firstType = chosenConstraints[0]?.type;
+            if (firstType === 'cognitive' && c.type === 'cognitive') return false; // force type diversity
+          }
+          // Weight limit (impossible ignores — always maxes)
+          if (diff !== 'impossible' && totalWeight + c.weight > limits.maxWeight) return false;
+          return true;
+        });
+
+        // Enforce required types on first pick
+        if (i === 0 && effectiveRequired.length > 0) {
+          const reqPool = pool.filter(c => effectiveRequired.includes(c.type));
+          if (reqPool.length > 0) pool = reqPool;
+        }
+
+        if (!pool.length) break;
+
+        const chosen = weightedPick(pool, c => {
+          let w = 1;
+          // FIX #4: scaled tone strength
+          if (toneData.preferredConstraints.includes(c.id))   w += toneStr;
+          if (toneData.discouragedConstraints.includes(c.id)) w -= toneStr;
+          // FIX #6: penalise recent
+          if (recentIds.includes(c.id)) w -= 1.5;
+          return w;
+        });
+        chosenConstraints.push(chosen);
+        usedTypes.add(chosen.type);
+        totalWeight += chosen.weight;
+      }
+
+      // FIX #1: Impossible escalator — qualitative constraint interaction rule
+      if (diff === 'impossible') {
+        escalator = pick(IMPOSSIBLE_ESCALATORS);
+        // Also max weight to signal real difficulty
+        totalWeight = limits.maxWeight;
+      }
+
+      // Pick restrictions
+      const maxR = diff === 'impossible' ? 2 : limits.maxR;
+      let rEligible = restrictionPool.filter(r => {
+        // FIX #2 + bidirectional: check constraint incompatibility
+        if (r.incompatibleConstraints.some(id => chosenConstraints.some(c => c.id === id))) return false;
+        if (chosenConstraints.some(c => c.incompatibleRestrictions && c.incompatibleRestrictions.includes(r.id))) return false;
+        // FIX #5: task-level discouraged restrictions
+        if (task.discouragedRestrictions && task.discouragedRestrictions.includes(r.id)) return false;
+        return true;
+      });
+
+      for (let i = 0; i < maxR; i++) {
+        const pool = rEligible.filter(r => !chosenRestrictions.some(ch => ch.id === r.id));
+        if (!pool.length) break;
+        const chosen = weightedPick(pool, r => {
+          let w = 1;
+          // Synergy: constraint prefers this restriction
+          if (chosenConstraints.some(c => c.preferredRestrictions && c.preferredRestrictions.includes(r.id))) w += toneStr;
+          // FIX #4: tone also scaled
+          if (toneData.preferredRestrictions.includes(r.id)) w += toneStr;
+          if (chosenConstraints.some(c => c.discouragedRestrictions && c.discouragedRestrictions.includes(r.id))) w -= toneStr;
+          return w;
+        });
+        chosenRestrictions.push(chosen);
+      }
+    }
+
+    // FIX #9: check minimum interesting score
+    const MIN_SCORE = { warmup:2, easy:3, medium:5, hard:7, brutal:9, impossible:11 }[diff] || 5;
+    if (interestScore(chosenConstraints) >= MIN_SCORE || attempts === 4) break;
+    attempts++;
+  }
+
+  // FIX #7: detect constraint interaction
+  interaction = findInteraction(chosenConstraints, cat);
+
+  // Twist: 12% standard, 20% at brutal/impossible
+  const twistChance = ['brutal','impossible'].includes(diff) ? 0.20 : 0.12;
+  const twist = Math.random() < twistChance ? pick(TWISTS) : null;
+
+  // Update session memory
+  SESSION.lastTaskId      = task.id;
+  SESSION.lastCat         = cat;
+  SESSION.lastConstraintIds = chosenConstraints.map(c => c.id);
+  SESSION.count++;
+
+  lastChallenge = {
+    category: cat, categoryLabel: DATA_LABELS[cat],
+    task: task.text, taskId: task.id,
+    constraints: chosenConstraints, restrictions: chosenRestrictions,
+    toneData, toneId, time, twist, fusion, escalator, interaction, diff,
+    isSignature: false
+  };
+  renderCard(lastChallenge);
+}
+
+function regenerate() {
+  if (currentMode === 'signature' && selectedSig !== null) generateSignature();
+  else generate();
+}
+
+function buildSigGrid() {
+  const grid = document.getElementById('sig-grid');
+  grid.innerHTML = SIGNATURES.map((s,i) => `
+    <div class="sig-card${i===0?' selected':''}" id="sig-${i}" onclick="selectSig(${i})">
+      <div class="sig-badge">${s.category}</div>
+      <div class="sig-name">${s.name}</div>
+      <div class="sig-desc">${s.tagline}</div>
+    </div>`).join('');
+  selectedSig = 0;
+}
+
+function selectSig(i) {
+  selectedSig = i;
+  document.querySelectorAll('.sig-card').forEach(c => c.classList.remove('selected'));
+  const el = document.getElementById(`sig-${i}`);
+  if (el) el.classList.add('selected');
+}
+
+function generateSignature() {
+  if (selectedSig === null) return;
+  const s = SIGNATURES[selectedSig];
+  lastChallenge = {
+    categoryLabel: s.category, task: s.task,
+    constraints: s.constraints.map(t=>({text:t, id:'sig', type:'cognitive', weight:3})),
+    restrictions: s.restrictions.map(t=>({text:t, id:'sig', type:'precision'})),
+    toneData:{ softRules: s.softRules||[] }, toneId:'', time:'',
+    twist: s.twist, fusion:null, escalator:null, interaction:null,
+    diff:'signature', isSignature:true
+  };
+  renderCard(lastChallenge);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// RENDER — FIX #8: Visual hierarchy by importance
+// ═══════════════════════════════════════════════════════════════════
+function renderCard(ch) {
+  const diffLabel = ch.isSignature ? 'Signature Challenge' : ch.diff;
+  const fusionTag = ch.fusion ? ' · fusion' : '';
+  const interactionTag = ch.interaction ? ' · interaction' : '';
+  document.getElementById('card-eyebrow').textContent = ch.categoryLabel + ' · ' + diffLabel + fusionTag + interactionTag;
+  document.getElementById('task-text').textContent = ch.task;
+
+  const card = document.getElementById('challenge-card');
+  card.className = 'challenge-card' + (ch.isSignature ? ' signature-card' : '');
+
+  const layers = document.getElementById('chip-layers');
+  layers.innerHTML = '';
+
+  // TIER 0: Meta badges
+  const metaChips = [];
+  if (ch.isSignature) metaChips.push({ cls:'chip-signature', label:'Signature', text:'Boss Challenge' });
+  if (ch.fusion)      metaChips.push({ cls:'chip-fusion',    label:'Fusion',    text: ch.fusion.label + ' — ' + ch.fusion.desc });
+  if (metaChips.length) layers.innerHTML += chipGroup('', metaChips, false);
+
+  // TIER 1 — PRIMARY (constraints): larger, heavier visual weight
+  const cChips = ch.constraints.map(c => ({ cls:'chip-constraint', label:'Constraint', text: c.text || c }));
+  if (cChips.length) layers.innerHTML += chipGroup('Core constraint', cChips, true);
+
+  // TIER 1.5 — INTERACTION EFFECT (synthesised rule)
+  if (ch.interaction) {
+    layers.innerHTML += chipGroup('Constraint interaction', [{ cls:'chip-fusion', label:'Effect', text: ch.interaction.effect }], true);
+  }
+
+  // TIER 2 — PRESSURE (restrictions): visible but secondary
+  const rChips = ch.restrictions.map(r => ({ cls:'chip-restriction', label:'Restriction', text: r.text || r }));
+  if (rChips.length) layers.innerHTML += chipGroup('Limitation', rChips, false);
+
+  // Escalator for impossible
+  if (ch.escalator) {
+    layers.innerHTML += chipGroup('Impossible condition', [{ cls:'chip-restriction', label:'Rule', text: ch.escalator }], false);
+  }
+
+  // TIER 3 — MODIFIERS (tone/time): small, quiet
+  const modChips = [];
+  if (ch.toneId) modChips.push({ cls:'chip-tone', label:'Tone', text: ch.toneId });
+  if (ch.time)   modChips.push({ cls:'chip-time', label:'Time', text: ch.time });
+  if (modChips.length) layers.innerHTML += chipGroup('Modifiers', modChips, false);
+
+  // TIER 4 — TWIST: rare spice, visually distinct
+  if (ch.twist) {
+    layers.innerHTML += chipGroup('Twist ✦', [{ cls:'chip-twist', label:'Rare', text: ch.twist }], false);
+  }
+
+  // Soft rules / execution notes
+  const srSection = document.getElementById('soft-rules-section');
+  const srList    = document.getElementById('soft-rules-list');
+  const rules     = (ch.toneData && ch.toneData.softRules) || [];
+  if (rules.length) {
+    srSection.style.display = 'block';
+    srList.innerHTML = rules.map(r => `<div class="soft-rule-item">${r}</div>`).join('');
+  } else {
+    srSection.style.display = 'none';
+  }
+
+  const out = document.getElementById('output');
+  out.style.display = 'none';
+  void out.offsetHeight;
+  out.style.display = 'block';
+  hideToast();
+}
+
+// FIX #8: primary flag makes constraint chips slightly larger/heavier
+function chipGroup(label, chips, isPrimary) {
+  const labelHtml = label ? `<div class="chip-group-label">${label}</div>` : '';
+  const chipHtml = chips.map(c => {
+    const sizeClass = isPrimary ? ' chip-primary' : '';
+    return `<span class="chip ${c.cls}${sizeClass}"><span class="chip-label">${c.label}</span>${c.text}</span>`;
+  }).join('');
+  return `<div class="chip-group">${labelHtml}<div class="chip-row">${chipHtml}</div></div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SAVE / COPY / TOAST
+// ═══════════════════════════════════════════════════════════════════
+function saveChallenge() {
+  if (!lastChallenge) return;
+  savedList.unshift({ ...lastChallenge, id: Date.now() });
+  renderSaved();
+  showToast('Saved!');
+}
+
+function copyChallenge() {
+  if (!lastChallenge) return;
+  const c = lastChallenge;
+  const lines = [
+    `Task: ${c.task}`, '',
+    ...c.constraints.map(x => `Constraint: ${x.text || x}`),
+    c.interaction ? `Interaction effect: ${c.interaction.effect}` : '',
+    ...c.restrictions.map(x => `Restriction: ${x.text || x}`),
+    c.escalator  ? `Impossible condition: ${c.escalator}` : '',
+    c.toneId     ? `Tone: ${c.toneId}` : '',
+    c.time       ? `Time limit: ${c.time}` : '',
+    c.twist      ? `Twist: ${c.twist}` : '',
+    ...(c.toneData && c.toneData.softRules && c.toneData.softRules.length ? ['', 'Execution notes:', ...c.toneData.softRules.map(r=>'— '+r)] : []),
+  ].filter(x => x !== false && x !== undefined).join('\n');
+  navigator.clipboard.writeText(lines).then(() => showToast('Copied!')).catch(() => showToast('Failed'));
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+function hideToast() { document.getElementById('toast').classList.remove('show'); }
+
+function renderSaved() {
+  const sec = document.getElementById('saved-section');
+  const items = document.getElementById('saved-items');
+  if (!savedList.length) { sec.style.display = 'none'; return; }
+  sec.style.display = 'block';
+  items.innerHTML = savedList.map(s => {
+    const cs = s.constraints.map(x => x.text||x).join(' · ');
+    const rs = s.restrictions.map(x => x.text||x).join(' · ');
+    const hasTwist = s.twist ? ' · ✦' : '';
+    const hasInteraction = s.interaction ? ' · ⟳' : '';
+    const meta = [cs, rs, s.toneId, s.time].filter(Boolean).join(' · ') + hasTwist + hasInteraction;
+    return `<div class="saved-item">
+      <div class="saved-item-task">${s.isSignature ? '✦ ' : ''}${s.task}</div>
+      <div class="saved-item-meta">${s.categoryLabel} · ${s.diff} · ${meta}</div>
+    </div>`;
+  }).join('');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.tagName !== 'SELECT') {
+    if (currentMode === 'signature') generateSignature(); else generate();
+  }
+});
+</script>
+</body>
+</html>
